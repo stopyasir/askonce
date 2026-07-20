@@ -1,0 +1,15 @@
+{
+  "name": "askonce",
+  "owner": { "name": "YOUR NAME", "url": "https://github.com/YOUR_USERNAME" },
+  "metadata": {
+    "description": "askonce: assess permissions up front, ask once, stop the yes/yes/yes.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "askonce",
+      "source": "./adapters/claude-code/plugin",
+      "description": "Batch-permission mode for Claude Code. Requires the askonce CLI on PATH (npm i -g askonce, or run ./install.sh)."
+    }
+  ]
+}

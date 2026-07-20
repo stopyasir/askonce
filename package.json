@@ -1,0 +1,46 @@
+{
+  "name": "askonce",
+  "version": "0.1.0",
+  "description": "Assess permissions up front, ask once, then stop the yes/yes/yes. Batch-approval for Claude Code and any CLI AI agent.",
+  "bin": {
+    "askonce": "bin/askonce.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "askonce": "node bin/askonce.js"
+  },
+  "keywords": [
+    "claude-code",
+    "ai-agent",
+    "permissions",
+    "hooks",
+    "cli",
+    "approval",
+    "opencode",
+    "aider",
+    "codex",
+    "gemini"
+  ],
+  "license": "MIT",
+  "author": "YOUR NAME",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR_USERNAME/askonce.git"
+  },
+  "homepage": "https://github.com/YOUR_USERNAME/askonce#readme",
+  "bugs": {
+    "url": "https://github.com/YOUR_USERNAME/askonce/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "shim/",
+    "adapters/",
+    "install.sh",
+    "README.md",
+    "LICENSE"
+  ]
+}
