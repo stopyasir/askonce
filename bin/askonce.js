@@ -15,6 +15,7 @@ const COMMANDS = {
   status: () => require('../src/commands/status'),
   setup: () => require('../src/commands/setup'),
   install: () => require('../src/commands/install'),
+  uninstall: () => require('../src/commands/uninstall'),
   doctor: () => require('../src/commands/doctor'),
   list: () => require('../src/commands/install'), // list == install with no agent
 };
@@ -31,6 +32,7 @@ Usage: askonce <command> [options]
 Commands:
   setup                 Interactive wizard: review/edit the danger list, install adapters
   install <agent>       Wire up an agent (claude-code, shell-shim, opencode, aider, ...)
+  uninstall <agent>     Remove an agent's wiring (run before uninstalling the CLI)
   doctor [agent]        Verify config + adapter wiring
   status                Show config + the current turn's grant
   list                  List available agent adapters

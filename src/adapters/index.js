@@ -40,9 +40,14 @@ function install(name, opts) {
   return get(name).install(opts || {});
 }
 
+function uninstall(name, opts) {
+  const a = get(name);
+  return a.uninstall ? a.uninstall(opts || {}) : { ok: true, message: 'nothing to uninstall for this adapter' };
+}
+
 function doctor(name, opts) {
   const a = get(name);
   return a.doctor ? a.doctor(opts || {}) : { ok: true, message: 'no checks for this adapter' };
 }
 
-module.exports = { list, get, install, doctor, REGISTRY };
+module.exports = { list, get, install, uninstall, doctor, REGISTRY };
