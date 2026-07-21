@@ -17,35 +17,31 @@ user OKs, so you will not be re-prompted for approved operations this turn.
    - tool / MCP calls (which tools).
    Skip read-only steps (Read, Grep, Glob, LS, search). Those are auto-approved.
 
-2. **Present ONE batch.** Show a single, grouped, readable list. For example:
+2. **Ask with the picker, never plain text.** Use the `AskUserQuestion` tool so
+   the user SELECTS an option (arrow keys / click), instead of typing a reply.
+   The first question offers three options: **Approve all**, **Review one by one**,
+   **Deny**. Put the plan in the question text, and name any dangerous operations
+   with a ⚠️ and a one-line reason so nothing destructive is hidden. For example
+   the question body might read:
 
-   > I'll need to:
-   > **Commands**
-   > - `npm install`
-   > - `npm test`
-   > **File edits**
-   > - `src/server.js`, `src/routes/*.js`
-   > **⚠️ Dangerous**
-   > - `git push --force` (rewrites remote history)
-   >
-   > Approve all / Review one-by-one / Deny?
+   > I'll need to: create `index.html`, `style.css`, `script.js`; run `npm init -y`.
+   > ⚠️ none are destructive. Approve all, review each, or deny?
 
-   Flag anything on the danger list with ⚠️ and a one-line reason. Never bury a
-   destructive operation in the middle of a list without calling it out.
-
-3. **Record the decision:**
+3. **Act on the selection:**
    - **Approve all** → run `askonce grant --approve-all`, then do the work with no
      further permission prompts.
-   - **Review one-by-one** → walk the items; for each *yes*, record it:
+   - **Review one by one** → call `AskUserQuestion` again with ONE question per
+     operation (options **Approve** / **Deny**), batched into a single call so the
+     user tabs through them. For each **Approve**, record it:
      - command: `askonce grant --bash "npm test"` (add `--prefix` to approve a
        command prefix, e.g. approve all `git ` subcommands)
      - file glob: `askonce grant --edit "src/**"`
      - tool: `askonce grant --tool mcp__github__create_issue`
-     Anything not recorded simply falls back to Claude Code's normal prompt.
+     Anything not approved simply falls back to Claude Code's normal prompt.
    - **Deny** → do not grant anything; stop and replan with the user.
 
 4. **Top-ups.** If a genuinely new, unforeseen need appears mid-task, do a short
-   follow-up batch ask for just the new items. Do not silently expand scope.
+   follow-up `AskUserQuestion` for just the new items. Do not silently expand scope.
 
 ## Notes
 
