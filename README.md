@@ -58,6 +58,28 @@ whether the agent's hook can auto-approve to suppress its own follow-up prompts.
 Run with `ASKONCE_LOG=/tmp/askonce.log` to capture exactly what an agent sends
 its hooks, which makes fixing any mismatch quick.
 
+## How reliable is "ask once"?
+
+The goal is that you start a task, approve everything **once at the start**, and
+walk away, no coming back to the desk to answer a prompt that only appears three
+minutes in. Timing is the point, not just the prompt count.
+
+Be clear-eyed about how this works:
+
+- **The engine is deterministic.** The hooks fire every turn and every tool call,
+  and once you approve, matching operations run with no further prompts. Guaranteed.
+- **The up-front batch is a strong nudge, not a hard guarantee.** Collecting every
+  future permission into one prompt requires the model to look ahead over the whole
+  task and ask before starting. askonce injects a firm directive telling it to do
+  exactly that, and it's reliable for real multi-step tasks. But it is model-driven:
+  a model can still decide to just run a single command and let the normal prompt
+  handle it. askonce cannot force the model to pre-collect approvals.
+
+If you need a hard guarantee rather than a nudge, that would require a blocking
+gate (the hook refusing any un-approved action until you approve a batch). askonce
+deliberately does not do that by default, to avoid getting in your way, but it is a
+possible mode. Open an issue if you want it.
+
 ## Install
 
 ### Option A: npm (recommended)

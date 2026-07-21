@@ -1,53 +1,63 @@
 'use strict';
 /**
  * Per-turn directives injected into the model's context by each agent's
- * UserPromptSubmit hook. Each agent gets the directive that matches ITS native
- * way of asking the user:
- *   - claude-code: the AskUserQuestion picker (arrow-key selectable prompt).
- *   - codex:       a single `askonce confirm` command that surfaces Codex's own
- *                  native approval prompt (keypress), since Codex has no picker.
+ * turn-start hook. Each agent gets the directive matching ITS native way of
+ * asking. These are strong nudges, not enforcement: the hooks guarantee gating
+ * and auto-approval, but presenting the up-front approval depends on the model
+ * following this text.
+ *
+ * The overriding goal, stated first on purpose: front-load EVERY approval to the
+ * start of the task so the user approves once and can walk away. Permissions
+ * that surface one at a time as the task progresses (even just two, minutes
+ * apart) defeat the entire point.
  */
 
-// Claude Code: use the native selectable picker.
+// Claude Code: use the native selectable picker (AskUserQuestion).
 const CLAUDE_CODE = [
-  'askonce is active (batch-permission mode).',
-  'Before acting on this request:',
-  '1. Determine every shell command, file edit, and tool/MCP call you will need.',
-  '2. Ask for approval with the AskUserQuestion tool so the user SELECTS an option',
-  '   (arrow keys / click). Do NOT ask in plain text that requires typing.',
-  '   First AskUserQuestion: one question whose OPTIONS (buttons) are exactly',
-  '   "Approve all", "Review one by one", "Deny". Phrase the question text however',
-  '   fits the task, and name any DANGEROUS (destructive/irreversible) operations in',
-  '   it so they are visible before approving. Keep those three options fixed.',
+  'askonce is active. GOAL: the user wants to approve ONCE, up front, then leave',
+  'their desk. Permissions that pop up one at a time WHILE you work (even just two,',
+  'minutes apart) defeat the whole point. So collect them all before you start.',
+  '',
+  'Before running ANY shell command, file edit, or tool/MCP call:',
+  '1. Look ahead over the ENTIRE task, start to finish, and list EVERY operation it',
+  '   will need, including ones only needed in later steps. Do NOT start work and',
+  '   discover permissions as you go. If a task needs 5 commands across 5 minutes,',
+  '   all 5 go in the first approval.',
+  '2. Present them all at once with the AskUserQuestion tool (a SELECTABLE prompt,',
+  '   never plain text the user must type). One question, options exactly:',
+  '   "Approve all", "Review one by one", "Deny". Name any DANGEROUS',
+  '   (destructive/irreversible) operations in the question text.',
   '3. Act on the choice:',
-  '   - Approve all -> run: askonce grant --approve-all , then do the work with no',
-  '     further prompts.',
-  '   - Review one by one -> call AskUserQuestion again with ONE question per operation',
-  '     (options Approve / Deny), batched into a single call so the user tabs through',
-  '     them. For each Approved item run: askonce grant --bash "<cmd>" (or',
-  '     --edit "<glob>" / --tool <name>). Unapproved items use the normal prompt.',
+  '   - Approve all -> run: askonce grant --approve-all , then do the WHOLE task',
+  '     with no further prompts.',
+  '   - Review one by one -> AskUserQuestion again with ONE question per operation',
+  '     (options Approve / Deny), batched into one call. For each Approved item run:',
+  '     askonce grant --bash "<cmd>" (or --edit "<glob>" / --tool <name>).',
   '   - Deny -> stop and replan.',
-  'Never ask about read-only operations (auto-approved). For a new unforeseen need',
-  'mid-task, do a brief top-up AskUserQuestion.',
+  'Read-only operations are auto-approved; never ask about those. Only if an',
+  'operation is genuinely impossible to foresee until mid-task, do a brief top-up',
+  'AskUserQuestion for it. Default to over-listing up front rather than trickling.',
 ].join('\n');
 
 // Pickerless agents (Codex, Gemini, ...): no selectable-question tool exists, so
-// route the single approval through the agent's OWN native approval prompt via
-// one `askonce confirm` command.
+// route the single up-front approval through the agent's OWN native prompt.
 const CONFIRM = [
-  'askonce is active (batch-permission mode).',
-  'Before acting on this request:',
-  '1. Determine every shell command, file edit, and tool/MCP call you will need.',
-  '2. In ONE short message, summarize those operations grouped and readable, and',
-  '   name any DANGEROUS (destructive/irreversible) ones explicitly.',
-  '3. Then run exactly this one command to get approval:',
+  'askonce is active. GOAL: the user wants to approve ONCE, up front, then leave',
+  'their desk. Permissions that pop up one at a time WHILE you work (even just two,',
+  'minutes apart) defeat the whole point. So collect them all before you start.',
+  '',
+  'Before running ANY shell command, file edit, or tool/MCP call:',
+  '1. Look ahead over the ENTIRE task and, in ONE short message, summarize EVERY',
+  '   operation it will need start to finish (including later steps), grouped and',
+  '   readable. Name any DANGEROUS (destructive/irreversible) ones explicitly.',
+  '2. Then run exactly this one command to get approval:',
   '     askonce confirm --summary "<one-line summary of the whole plan>"',
-  '   Your agent shows its normal approval prompt for that command (a keypress, no',
-  '   typing). If the user approves it, askonce records batch approval and you',
-  '   proceed with NO further prompts. If it is denied, stop and replan.',
-  'Do not ask the user to type a free-text answer. Never ask about read-only',
-  'operations. For a new unforeseen need mid-task, run askonce confirm again for',
-  'just the new items.',
+  '   Your agent shows its normal approval prompt for that command (a keypress).',
+  '   If approved, askonce records batch approval and you do the WHOLE task with no',
+  '   further prompts. If denied, stop and replan.',
+  'Read-only operations are auto-approved; never ask about those. Only if an',
+  'operation is genuinely impossible to foresee until mid-task, run askonce confirm',
+  'again for it. Default to over-listing up front rather than trickling.',
 ].join('\n');
 
 const BY_AGENT = { 'claude-code': CLAUDE_CODE, codex: CONFIRM, gemini: CONFIRM };
@@ -56,5 +66,4 @@ function getInstruction(agent) {
   return BY_AGENT[agent] || CLAUDE_CODE;
 }
 
-// INSTRUCTION kept for backward compatibility (defaults to the Claude Code one).
 module.exports = { INSTRUCTION: CLAUDE_CODE, getInstruction };

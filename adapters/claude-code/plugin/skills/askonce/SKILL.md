@@ -5,17 +5,24 @@ description: Batch-permission mode. Use at the START of every task that will run
 
 # askonce: assess, ask once, then act
 
-askonce replaces death-by-a-thousand-permission-prompts with a single, informed
-approval at the start of a task. A `PreToolUse` hook auto-approves whatever the
-user OKs, so you will not be re-prompted for approved operations this turn.
+**The goal:** the user wants to approve permissions ONCE, up front, then walk away
+from their desk while the task runs. Permissions that surface one at a time as you
+reach each step, even just two of them minutes apart, chain the user to their desk
+and defeat the entire point. Your job is to front-load every approval to the very
+start. A `PreToolUse` hook auto-approves whatever the user OKs, so you are not
+re-prompted for approved operations this turn.
 
 ## The flow (do this before taking actions)
 
-1. **Assess.** Think through the concrete operations the request will require:
+1. **Look ahead over the WHOLE task.** Think through the concrete operations the
+   request will require from start to finish, not just the first step:
    - shell commands (with the actual command lines you expect to run),
    - file creates/edits (which paths, roughly),
    - tool / MCP calls (which tools).
-   Skip read-only steps (Read, Grep, Glob, LS, search). Those are auto-approved.
+   Include operations you will only need in later steps. If the task needs five
+   commands spread across five minutes, all five belong in this one approval. Do
+   NOT begin work and discover permissions as you go. Skip only genuinely
+   read-only steps (Read, Grep, Glob, LS, search); those are auto-approved.
 
 2. **Ask with the picker, never plain text.** Use the `AskUserQuestion` tool so
    the user SELECTS an option (arrow keys / click), instead of typing a reply.
