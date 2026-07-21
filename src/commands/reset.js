@@ -9,6 +9,7 @@
 const grantStore = require('../core/grant');
 const { readStdin } = require('../core/io');
 const { getInstruction } = require('../core/instruction');
+const { load } = require('../core/config');
 
 // The turn-start event differs per agent: Claude Code / Codex fire
 // UserPromptSubmit; Gemini fires BeforeAgent. The additionalContext field name
@@ -37,10 +38,12 @@ function run(args) {
     // Turn-start hook: reset the grant AND inject the batch-permission directive
     // for THIS agent, so the behavior applies every turn.
     if (!args['no-context']) {
+      let mode = 'default';
+      try { mode = load().settings.mode || 'default'; } catch (e) {}
       process.stdout.write(JSON.stringify({
         hookSpecificOutput: {
           hookEventName: eventNameFor(agent),
-          additionalContext: getInstruction(agent),
+          additionalContext: getInstruction(agent, mode),
         },
       }) + '\n');
     }

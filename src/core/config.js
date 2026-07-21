@@ -60,6 +60,10 @@ function defaults() {
       autoApproveReadonly: true,
       // Treat writes to protectedPaths as dangerous (surfaced in the batch).
       protectSecrets: true,
+      // Behavior mode:
+      //   'default'     - nudge the model to batch-approve up front.
+      //   'danger-only' - auto-approve everything except dangerous ops (which prompt).
+      mode: 'default',
     },
     danger: {
       commandPatterns: DEFAULT_DANGER_COMMANDS.map((d) => ({ ...d })),

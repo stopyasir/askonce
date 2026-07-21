@@ -26,6 +26,7 @@ your desk clicking "yes" one command at a time.
 - [Command reference](#command-reference)
 - [How it works](#how-it-works)
 - [Reliability and limits](#reliability-and-limits)
+- [Danger-only mode](#danger-only-mode)
 - [Uninstall](#uninstall)
 - [Contributing](#contributing)
 - [Forking](#forking)
@@ -259,6 +260,29 @@ matching operation runs with no further prompts until your next message.
   operations. It is not a security boundary; run untrusted agents in a container
   or VM if that is your threat model. The universal shim only sees shell commands,
   not in-process file edits or MCP calls.
+
+---
+
+## Danger-only mode
+
+If you would rather the agent just run freely and only stop you for something
+destructive, switch to danger-only mode:
+
+```sh
+askonce mode danger-only     # (askonce mode default to switch back)
+```
+
+In this mode askonce **auto-approves every operation except those on the
+[danger list](#the-danger-list)** (`rm -rf`, `git push --force`, writes to
+secret paths, and so on), which fall through to your agent's normal prompt. You
+walk away and are interrupted **only** when something dangerous is about to
+happen.
+
+Unlike the default nudge, this mode is **fully deterministic**: it is enforced
+entirely by the hook and needs no cooperation from the model, so it behaves the
+same on every agent. It reads a config flag, so no re-wiring is needed, just set
+it and restart your agent. The trade-off is that it is not "one approval up
+front"; instead it is "zero approvals unless it gets dangerous."
 
 ---
 

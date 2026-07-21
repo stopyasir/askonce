@@ -7,20 +7,17 @@
  *   ask   -> fall through to the agent's normal permission prompt
  *   deny  -> block outright
  *
- * Design choices baked in here:
- *  - askonce's OWN commands are always allowed, so recording a grant never
- *    itself triggers a prompt (the chicken-and-egg problem).
- *  - read-only operations are auto-allowed (configurable).
- *  - "approve all" for the turn means exactly that: everything the user was
- *    shown (dangerous ops included, since they were flagged in the batch).
- *  - we never invent a 'deny'; unknown operations just 'ask'. Blocking is left
- *    to the agent + the human, not to a guess.
+ * Modes (config.settings.mode):
+ *  - 'default'     : nudge the model to batch-approve up front (best-effort).
+ *  - 'danger-only' : auto-approve EVERYTHING except operations on the danger
+ *                    list, which fall through to the agent's native prompt.
+ *                    Fully deterministic (no grant, no model cooperation): walk
+ *                    away, get interrupted only for something destructive.
  */
 const grantStore = require('./grant');
 
 // Matches a *pure* askonce invocation with no shell chaining/expansion.
-// e.g. "askonce grant --approve-all", "npx askonce reset".
-const ASKONCE_SELF = /^\s*(npx\s+(-y\s+)?)?askonce\s+(grant|reset|check|doctor|install|setup|status|list)\b[^;&|`$()<>\n]*$/i;
+const ASKONCE_SELF = /^\s*(npx\s+(-y\s+)?)?askonce\s+(grant|reset|check|doctor|install|setup|status|list|enable|disable|mode)\b[^;&|`$()<>\n]*$/i;
 
 function isAskonceSelfCommand(command) {
   return typeof command === 'string' && ASKONCE_SELF.test(command);
@@ -33,12 +30,25 @@ function isAskonceSelfCommand(command) {
  * @returns {{decision:'allow'|'ask'|'deny', reason:string}}
  */
 function decide(op, grant, config) {
+  const mode = (config.settings && config.settings.mode) || 'default';
+
   if (op.kind === 'bash' && isAskonceSelfCommand(op.command)) {
     return { decision: 'allow', reason: 'askonce internal command' };
   }
   if (op.readonly && config.settings.autoApproveReadonly) {
     return { decision: 'allow', reason: 'read-only operation' };
   }
+
+  // danger-only: only dangerous operations prompt; everything else auto-runs.
+  // No grant needed, so this does not depend on the model doing anything.
+  if (mode === 'danger-only') {
+    if (op.dangerous) {
+      return { decision: 'ask', reason: 'dangerous operation (danger-only mode)' };
+    }
+    return { decision: 'allow', reason: 'auto-approved (danger-only mode)' };
+  }
+
+  // default (nudge) mode:
   if (!grant) {
     return { decision: 'ask', reason: 'no active grant for this turn' };
   }

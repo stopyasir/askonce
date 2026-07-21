@@ -66,10 +66,23 @@ const CONFIRM = [
   'askonce confirm again. When unsure, front-load rather than trickle.',
 ].join('\n');
 
+// danger-only mode: there is nothing for the model to do up front. The hook
+// auto-approves safe operations and prompts only for dangerous ones, so tell the
+// model to just work and not stop to collect permissions.
+const DANGER_ONLY = [
+  'askonce is active in danger-only mode.',
+  'Do NOT ask for batch approval and do NOT use any picker. Just do the task.',
+  'Safe operations run automatically; the user is prompted ONLY when an operation',
+  'is destructive/irreversible, and they approve those directly. Proceed normally.',
+].join('\n');
+
 const BY_AGENT = { 'claude-code': CLAUDE_CODE, codex: CONFIRM, gemini: CONFIRM };
 
-function getInstruction(agent) {
+// mode overrides the per-agent directive. In danger-only mode every agent gets
+// the same "just proceed" directive, since batching is not used.
+function getInstruction(agent, mode) {
+  if (mode === 'danger-only') return DANGER_ONLY;
   return BY_AGENT[agent] || CLAUDE_CODE;
 }
 
-module.exports = { INSTRUCTION: CLAUDE_CODE, getInstruction };
+module.exports = { INSTRUCTION: CLAUDE_CODE, getInstruction, DANGER_ONLY };
