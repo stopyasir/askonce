@@ -48,9 +48,14 @@ Options:
   -h, --help            Show this help
   -v, --version         Show version
 
-Docs & source: https://github.com/  (set your repo URL)
+Docs & source: https://github.com/YOUR_USERNAME/askonce
 `);
 }
+
+// Commands invoked by hooks/shims. On error these must FAIL OPEN and SILENT
+// (produce no stdout, exit 0) so a bug in askonce can never break the agent:
+// no output means "fall through to the normal permission prompt".
+const ENGINE = new Set(['check', 'reset']);
 
 function main() {
   const argv = process.argv.slice(2);
@@ -61,14 +66,22 @@ function main() {
 
   const loader = COMMANDS[cmd];
   if (!loader) {
-    process.stderr.write(`askonce: unknown command "${cmd}"\n`);
-    help();
+    process.stderr.write(`askonce: unknown command "${cmd}". Run "askonce --help" for usage.\n`);
     return 1;
   }
 
+  // Soft Node-version note (interactive commands only, to stderr so hook
+  // output is never polluted).
+  const major = parseInt((process.versions.node || '0').split('.')[0], 10);
+  if (!ENGINE.has(cmd) && major && major < 16) {
+    process.stderr.write(`askonce: warning: Node ${process.versions.node} is old; Node 18+ is recommended.\n`);
+  }
+
   // Make sure a config file exists for anything that isn't a pure engine call.
-  if (cmd !== 'check' && cmd !== 'reset') {
-    try { ensure(); } catch (e) {}
+  if (!ENGINE.has(cmd)) {
+    try { ensure(); } catch (e) {
+      process.stderr.write(`askonce: could not create config (${e.message}); continuing with defaults.\n`);
+    }
   }
 
   const args = parseArgs(argv.slice(1));
@@ -77,13 +90,27 @@ function main() {
   return mod.run(args);
 }
 
-// setup returns a promise (interactive); handle both sync and async.
-const result = main();
-if (result && typeof result.then === 'function') {
-  result.then((rc) => process.exit(rc || 0)).catch((e) => {
-    process.stderr.write('askonce: ' + (e && e.stack ? e.stack : e) + '\n');
-    process.exit(1);
-  });
-} else {
-  process.exit(result || 0);
+// Turn any unexpected error into a clean message. Engine commands fail open.
+function fail(cmd, e) {
+  if (ENGINE.has(cmd)) {
+    if (process.env.ASKONCE_DEBUG) {
+      process.stderr.write(`askonce(${cmd}) internal error: ${(e && e.stack) || e}\n`);
+    }
+    process.exit(0); // fail open: no decision emitted -> normal prompt
+  }
+  process.stderr.write('askonce: ' + ((e && e.message) ? e.message : String(e)) + '\n');
+  if (process.env.ASKONCE_DEBUG && e && e.stack) process.stderr.write(e.stack + '\n');
+  process.exit(1);
+}
+
+const cmd0 = process.argv[2];
+try {
+  const result = main();
+  if (result && typeof result.then === 'function') {
+    result.then((rc) => process.exit(rc || 0)).catch((e) => fail(cmd0, e));
+  } else {
+    process.exit(result || 0);
+  }
+} catch (e) {
+  fail(cmd0, e);
 }

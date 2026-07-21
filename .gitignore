@@ -4,3 +4,4 @@ node_modules/
 coverage/
 .askonce-home/
 /tmp-*
+*.tgz

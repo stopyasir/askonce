@@ -7,6 +7,7 @@
   },
   "scripts": {
     "test": "node --test",
+    "pack:share": "sh scripts/pack.sh",
     "askonce": "node bin/askonce.js"
   },
   "keywords": [
