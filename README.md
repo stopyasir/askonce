@@ -28,7 +28,7 @@ your desk clicking "yes" one command at a time.
 - [Reliability and limits](#reliability-and-limits)
 - [Uninstall](#uninstall)
 - [Contributing](#contributing)
-- [Publishing your own copy](#publishing-your-own-copy)
+- [Forking](#forking)
 - [License](#license)
 
 ---
@@ -71,7 +71,7 @@ I'll need to:
 ### Easiest: one line
 
 ```sh
-git clone https://github.com/YOUR_USERNAME/askonce.git && cd askonce && ./install.sh
+git clone https://github.com/stopyasir/askonce.git && cd askonce && ./install.sh
 ```
 
 That is the whole setup. It:
@@ -292,18 +292,17 @@ with `ASKONCE_LOG=/tmp/askonce.log` to capture exactly what the agent sends.
 
 ---
 
-## Publishing your own copy
+## Forking
 
-Before you push this to GitHub or npm, replace the `YOUR_USERNAME` and
-`YOUR NAME` placeholders in `package.json`, `.claude-plugin/marketplace.json`,
-and `adapters/claude-code/plugin/plugin.json`. One command does it (replace
-`your-handle`):
+If you fork this project, point the repo URLs and author fields at your own
+account. One command does it (replace `your-handle` with your GitHub username):
 
 ```sh
-grep -rl 'YOUR_USERNAME' . --include='*.json' --include='*.md' | xargs sed -i '' 's/YOUR_USERNAME/your-handle/g'
+grep -rl 'stopyasir' . --include='*.json' --include='*.md' | xargs sed -i '' 's/stopyasir/your-handle/g'
 ```
 
-(On Linux, use `sed -i` without the `''`.)
+(On Linux, use `sed -i` without the `''`.) Also update the copyright name in
+`LICENSE`.
 
 ---
 

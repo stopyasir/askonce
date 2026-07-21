@@ -23,14 +23,14 @@
     "gemini"
   ],
   "license": "MIT",
-  "author": "YOUR NAME",
+  "author": "Yasir Muzaffar",
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_USERNAME/askonce.git"
+    "url": "https://github.com/stopyasir/askonce.git"
   },
-  "homepage": "https://github.com/YOUR_USERNAME/askonce#readme",
+  "homepage": "https://github.com/stopyasir/askonce#readme",
   "bugs": {
-    "url": "https://github.com/YOUR_USERNAME/askonce/issues"
+    "url": "https://github.com/stopyasir/askonce/issues"
   },
   "engines": {
     "node": ">=18"

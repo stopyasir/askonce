@@ -1,6 +1,6 @@
 {
   "name": "askonce",
-  "owner": { "name": "YOUR NAME", "url": "https://github.com/YOUR_USERNAME" },
+  "owner": { "name": "Yasir Muzaffar", "url": "https://github.com/stopyasir" },
   "metadata": {
     "description": "askonce: assess permissions up front, ask once, stop the yes/yes/yes.",
     "version": "0.1.0"
