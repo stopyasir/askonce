@@ -1,12 +1,14 @@
 #!/bin/sh
-# askonce install script (fallback for people who don't want npm).
+# askonce installer.
 #
-#   ./install.sh              # install the CLI AND enable askonce globally (one-time setup)
-#   ./install.sh --cli-only   # install just the `askonce` command, do not enable anything
-#   ./install.sh claude-code  # install the CLI and enable a specific agent only
+#   ./install.sh              # install the CLI AND enable it for Claude Code (recommended)
+#   ./install.sh --all        # also set up every other agent detected + the universal shim
+#   ./install.sh --cli-only   # install just the `askonce` command, enable nothing
+#   ./install.sh <agent>      # install the CLI and enable one agent (e.g. codex, gemini)
 #
-# It symlinks the CLI into ~/.local/bin (no sudo needed), then runs
-# `askonce enable` so it works in every session with nothing more to do.
+# It symlinks the CLI into ~/.local/bin (no sudo needed), then wires askonce
+# into Claude Code globally so it works in every session with nothing more to do.
+# The default does NOT touch your shell profile; use --all for the shim.
 set -eu
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
@@ -51,22 +53,25 @@ case ":$PATH:" in
     ;;
 esac
 
-# 4. Complete the one-time setup by enabling askonce globally, unless the user
-#    asked for the CLI only.
-if [ "${1:-}" = "--cli-only" ]; then
-  echo ""
-  echo "Installed the CLI only. Enable it whenever you like with:  askonce enable"
-else
-  echo ""
-  if [ "$#" -ge 1 ]; then
-    node "$BIN_SRC" enable "$@"    # enable a specific agent
-  else
-    node "$BIN_SRC" enable         # auto-detect + enable everything, globally
-  fi
-fi
+# 4. Complete the one-time setup.
+echo ""
+case "${1:-}" in
+  --cli-only)
+    echo "Installed the CLI only. Enable it with:  askonce enable claude-code"
+    ;;
+  --all)
+    node "$BIN_SRC" enable                 # every detected agent + universal shim (edits shell rc)
+    ;;
+  "")
+    node "$BIN_SRC" enable claude-code      # default: wire Claude Code globally, nothing else
+    ;;
+  *)
+    node "$BIN_SRC" enable "$@"             # a specific agent, e.g. ./install.sh codex
+    ;;
+esac
 
 echo ""
-echo "Tips:"
-echo "  askonce doctor            # verify everything is wired"
+echo "Next: restart Claude Code, then just use it. Tips:"
+echo "  askonce doctor            # verify it is wired"
 echo "  askonce setup             # review/edit the danger list (interactive)"
 echo "  askonce disable           # undo everything askonce set up"

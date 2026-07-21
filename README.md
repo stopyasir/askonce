@@ -1,172 +1,189 @@
 # askonce
 
-**Assess permissions up front, ask once, then stop the yes/yes/yes.**
+**Approve once, then walk away.** askonce batches your AI coding agent's
+permission prompts into a single, up-front approval, so you are not chained to
+your desk clicking "yes" one command at a time.
 
-`askonce` turns "approve every single tool call" into a single, informed
-approval at the start of a task. Your AI coding agent works out everything it
-will need, shows you one consolidated list (with dangerous operations flagged),
-and asks once: **Approve all / Review one-by-one / Deny**. After you approve,
-matching operations run without re-prompting for the rest of that turn.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen)
+![Tests](https://img.shields.io/badge/tests-57%20passing-brightgreen)
 
-**v1 is for [Claude Code](https://claude.com/claude-code).** That is where it
-works reliably. Adapters for other agents (Codex, Gemini CLI, opencode, and a
-universal shell shim) exist and are wired the same way, but they are
-**experimental and may or may not work**, the honest reason is below. If you use
-Claude Code, this is for you today; if you use something else, try it but do not
-rely on it yet.
-
-> Status: v0.1, MIT licensed. Replace the `YOUR_USERNAME` placeholders in
-> `package.json`, `plugin.json`, and `.claude-plugin/marketplace.json` with your
-> own before publishing.
+> **v1 is built and verified for [Claude Code](https://claude.com/claude-code).**
+> Adapters for Codex, Gemini CLI, and others exist but are **experimental** (see
+> [Supported agents](#supported-agents)). If you use Claude Code, this works for
+> you today.
 
 ---
 
-## The problem
+## Contents
 
-Agentic CLIs prompt you before each shell command, file edit, or tool call. For
-a real task that is dozens of prompts. You end up hammering "yes" so fast that
-the one prompt that actually mattered (the `git push --force`) slips by
-unread. Batching approvals and *flagging the scary ones* fixes both problems at
-once: fewer interruptions, and the dangerous item is the one thing you are asked
-to look at.
+- [Why askonce](#why-askonce)
+- [Install (easiest way)](#install)
+- [Using it](#using-it)
+- [Supported agents](#supported-agents)
+- [The danger list](#the-danger-list)
+- [Configuration](#configuration)
+- [Command reference](#command-reference)
+- [How it works](#how-it-works)
+- [Reliability and limits](#reliability-and-limits)
+- [Uninstall](#uninstall)
+- [Contributing](#contributing)
+- [Publishing your own copy](#publishing-your-own-copy)
+- [License](#license)
 
-## How it works
+---
 
-askonce is two pieces:
+## Why askonce
 
-1. **An agent-agnostic core** (`askonce` CLI): the danger list, the per-turn
-   grant store, and the allow/ask decision logic.
-2. **Adapters** that wire that core into each agent using whatever hook or
-   config surface the agent exposes.
+When an AI coding agent works on a real task, it stops to ask your permission
+before each shell command, file edit, or tool call, **one at a time, as it
+reaches them**. That causes two problems:
 
-The engine (batching, danger-flagging, per-turn grant) is agent-agnostic; each
-adapter wires it into one agent. But "reliable" is a strong word, so here is the
-blunt status:
+1. **You cannot leave.** Even two approvals defeat the purpose if the second only
+   comes up three minutes in. You end up babysitting the agent.
+2. **The dangerous one hides.** You approve so many prompts in a row that the one
+   that actually matters (a `git push --force`, an `rm -rf`) slips by unread.
 
-| Agent | Status | Notes |
-|-------|--------|-------|
-| **Claude Code** | ✅ **Supported** | The native `AskUserQuestion` picker; this is what v1 targets and where it works. |
-| **Codex** | 🧪 Experimental, may not work | Hooks wire correctly, but Codex's model tends to ignore the injected directive and just run operations one-by-one (verified via its hook log). |
-| **Gemini CLI** | 🧪 Experimental, may not work | Built to Gemini's documented hook spec; not verified on a live install. |
-| **opencode** | 🧪 Experimental | Plugin that blocks dangerous shell commands. |
-| **Aider, Cursor, others** | ⚠️ Shell commands only | Universal `PATH` shim; gates dangerous shell commands, no batch UX. |
+askonce fixes both. It makes the agent **look ahead over the whole task, collect
+everything that needs approval, and ask you once at the very start**, with the
+dangerous operations clearly flagged. You approve once and walk away while it
+works.
 
-**Why other agents are only experimental (the honest reason):** askonce nudges
-the agent, via an injected instruction each turn, to collect its permissions and
-ask once up front. It cannot *force* this; whether it happens depends on the
-model choosing to follow that instruction. Claude Code's model does so reliably.
-Other models (e.g. Codex's) frequently ignore it and fall back to their own
-one-prompt-at-a-time flow, which is exactly what askonce is meant to prevent. A
-future opt-in "enforce" mode (a hook that blocks actions until you approve a
-batch) would make it deterministic everywhere; it is not in v1.
+Here is the single prompt you get instead of a dozen:
 
-Run any agent with `ASKONCE_LOG=/tmp/askonce.log` to capture exactly what it
-sends its hooks, useful for debugging an experimental adapter.
+```
+I'll need to:
+  Commands:  npm install, npm test
+  Files:     src/server.js, src/routes/*.js
+  Dangerous: git push --force  (rewrites remote history)
 
-## How reliable is "ask once"?
+  > Approve all
+    Review one by one
+    Deny
+```
 
-The goal is that you start a task, approve everything **once at the start**, and
-walk away, no coming back to the desk to answer a prompt that only appears three
-minutes in. Timing is the point, not just the prompt count.
-
-Be clear-eyed about how this works:
-
-- **The engine is deterministic.** The hooks fire every turn and every tool call,
-  and once you approve, matching operations run with no further prompts. Guaranteed.
-- **The up-front batch is a strong nudge, not a hard guarantee.** Collecting every
-  future permission into one prompt requires the model to look ahead over the whole
-  task and ask before starting. askonce injects a firm directive telling it to do
-  exactly that. On **Claude Code** the model follows it reliably for real
-  multi-step tasks, which is why v1 targets Claude Code. On other agents the model
-  may ignore the directive entirely (Codex does), so askonce cannot promise the
-  behavior there. It cannot *force* the model to pre-collect approvals.
-
-If you need a hard guarantee rather than a nudge, that would require a blocking
-gate (the hook refusing any un-approved action until you approve a batch). askonce
-deliberately does not do that by default, to avoid getting in your way, but it is a
-possible mode. Open an issue if you want it.
+---
 
 ## Install
 
-### Option A: npm (recommended)
+**Prerequisites:** [Node.js](https://nodejs.org) 18 or newer, and Claude Code.
+
+### Easiest: one line
+
+```sh
+git clone https://github.com/YOUR_USERNAME/askonce.git && cd askonce && ./install.sh
+```
+
+That is the whole setup. It:
+
+1. installs the `askonce` command into `~/.local/bin` (no `sudo`), and
+2. wires askonce into Claude Code globally, so it applies to **every** project.
+
+Then **restart Claude Code** and just use it. Verify anytime with:
+
+```sh
+askonce doctor
+```
+
+> If your shell says `askonce: command not found` afterward, `~/.local/bin` is not
+> on your `PATH`. The installer prints the exact line to add to your `~/.zshrc` or
+> `~/.bashrc`; add it and open a new terminal.
+
+The default install touches only your user `~/.claude/settings.json` (adds two
+hooks) and adds a small skill file. It does **not** modify your shell profile.
+Everything is reversible with `askonce disable`.
+
+### Via npm
+
+Once published to npm:
 
 ```sh
 npm install -g askonce
-askonce enable                  # detect your agents and turn askonce on, globally
+askonce enable claude-code
 ```
 
-### Option B: from a clone (no npm global)
+### Also set up other agents (optional, experimental)
 
 ```sh
-git clone https://github.com/YOUR_USERNAME/askonce.git
-cd askonce
-./install.sh                    # links the CLI into ~/.local/bin AND enables globally
+./install.sh --all        # every agent detected + the universal shell shim
+# or, individually:
+askonce enable codex
+askonce enable gemini
 ```
 
-### Option C: Claude Code plugin
+---
 
-Add the marketplace and install the plugin (the plugin's hooks call the
-`askonce` CLI, so install it via Option A or B first):
+## Using it
 
-```
-/plugin marketplace add YOUR_USERNAME/askonce
-/plugin install askonce@askonce
-```
+There is nothing new to learn: **use Claude Code exactly as before.**
 
-Then **restart Claude Code** so it loads the hooks.
+On any task that needs two or more approvals (or even a single one that would
+only come up partway through), Claude now presents **one** prompt at the start
+listing everything it plans to do, with dangerous items flagged, and three
+choices:
 
-## Quick start: set it once, forget it
+- **Approve all**, it does the whole task with no further prompts.
+- **Review one by one**, step through each operation and approve or deny it.
+- **Deny**, it stops and replans with you.
 
-```sh
-askonce enable        # auto-detects installed agents, wires them GLOBALLY, sets up the shim
-askonce doctor        # verify
-# restart Claude Code / open a new terminal
-```
+If a task needs just one approval and it is the very first thing, askonce stays
+out of the way and lets Claude's normal single prompt handle it. No pointless
+ceremony.
 
-`askonce enable` is a one-time thing. Because it wires into your **user** config
-(`~/.claude/settings.json`) rather than a single project, it applies to every
-session in every project from then on, with nothing more to do. On your next
-request the agent presents one batch of permissions instead of prompting per
-call. Undo everything at any time with `askonce disable`.
+Try it:
 
-Want it in just one project instead of globally? `askonce enable claude-code --project`.
+> "Create a small landing page with index.html, style.css and script.js, then run
+> npm init -y."
 
-## Other agents
+You approve once up front, then it builds everything.
 
-`askonce enable` (no argument) already sets up every agent it detects plus the
-universal shim. To target one explicitly:
+---
 
-```sh
-askonce enable codex            # native Codex hooks (approval via Codex's own prompt; beta)
-askonce enable gemini           # native Gemini CLI hooks (approval via Gemini's own prompt; beta)
-askonce enable shell-shim       # universal: gates dangerous shell commands for any agent
-askonce enable opencode         # experimental native plugin
-askonce enable aider            # (uses the universal shell shim)
-```
+## Supported agents
 
-`enable` adds the shim to your PATH (via your shell profile) automatically; pass
-`--no-rc` to skip that and wire PATH yourself. Safe commands run untouched;
-dangerous ones ask once and can be approved for the whole shell session.
+The engine (batching, danger-flagging, per-turn grant) is agent-agnostic; each
+adapter wires it into one agent. Here is the blunt, honest status:
+
+| Agent | Status | Notes |
+|-------|--------|-------|
+| **Claude Code** | ✅ **Supported** | Native `AskUserQuestion` picker. This is what v1 targets and where it is verified. |
+| **Codex** | 🧪 Experimental, may not work | Hooks wire correctly, but Codex's model tends to ignore the up-front directive and prompt one-by-one anyway (observed via its hook log). |
+| **Gemini CLI** | 🧪 Experimental, may not work | Built to Gemini's documented hook spec; not verified on a live install. |
+| **opencode** | 🧪 Experimental | Plugin that blocks dangerous shell commands. |
+| **Aider, Cursor, others** | ⚠️ Shell commands only | Universal `PATH` shim; gates dangerous shell commands, no batch prompt. |
+
+**Why only Claude Code is "supported":** askonce works by injecting an
+instruction each turn that asks the agent to collect its permissions and ask once
+up front. It cannot *force* this; whether it happens depends on the model
+following that instruction. Claude Code's model does so reliably. Other models
+(Codex's, for example) frequently ignore it and fall back to their own
+one-prompt-at-a-time behavior. A future opt-in "enforce" mode (a hook that blocks
+actions until you approve a batch) would make it deterministic on any agent; it
+is not in v1.
+
+---
 
 ## The danger list
 
-The danger list decides what gets flagged (Claude Code) or gated (shim). It
-ships with a conservative default set: `rm -rf`, `git push --force`,
+askonce ships a conservative, curated list of destructive operations that get
+flagged (and, in the shim, gated): `rm -rf`, `git push --force`,
 `git reset --hard`, `dd`, `mkfs`, `sudo`, `chmod -R`, `curl | sh`, destructive
 SQL, `terraform destroy`, writes to secret paths (`.env`, `*.pem`, `.ssh/`), and
-more. Everything is yours to edit:
+more. It is entirely yours to edit with the interactive wizard:
 
 ```sh
 askonce setup
 ```
 
 The wizard is a plain numbered menu: view, add, or remove command patterns and
-protected-path globs, toggle read-only auto-approval, or reset to defaults.
+protected paths, toggle read-only auto-approval, or reset to defaults.
+
+---
 
 ## Configuration
 
-Config lives at `~/.config/askonce/config.json` (or `$XDG_CONFIG_HOME`). It is
-plain JSON you can hand-edit:
+Config lives at `~/.config/askonce/config.json` (respects `$XDG_CONFIG_HOME`) and
+is plain JSON you can hand-edit:
 
 ```json
 {
@@ -178,57 +195,117 @@ plain JSON you can hand-edit:
 }
 ```
 
-Per-turn grants are stored under `~/.local/state/askonce/grants/` and cleared at
-the start of every turn.
+Per-turn approvals ("grants") are stored under `~/.local/state/askonce/grants/`
+and cleared at the start of every new request, so an approval never outlives the
+task it was for.
+
+---
 
 ## Command reference
 
 ```
-askonce enable [agent]    Turn askonce ON, global by default. No agent = auto-detect + set up everything.
-askonce disable [agent]   Turn askonce OFF (undo enable)
-askonce setup             Interactive wizard (edit the danger list)
-askonce doctor [agent]    Verify config + adapter wiring
-askonce status            Show config + the current turn's grant
-askonce list              List available adapters (marks detected ones)
+askonce enable [agent]    Turn askonce on (global by default). No agent = auto-detect + set up all.
+askonce disable [agent]   Turn askonce off (undo enable).
+askonce setup             Interactive wizard to edit the danger list.
+askonce doctor [agent]    Verify config and wiring.
+askonce status            Show config and the current turn's grant.
+askonce list              List available agent adapters (marks detected ones).
 
-# flags: --project (this project only, default is global) | --no-rc (enable: skip shell-profile edit)
-# install / uninstall remain as aliases for enable / disable.
+Flags:  --project (this project only; default is global)   --all (enable installs everything)
 
-# usually invoked by hooks/shims, not by hand:
-askonce check             Decide allow/ask for a tool call (hook JSON on stdin)
-askonce grant             Record approval: --approve-all | --bash "<cmd>" [--prefix] | --edit "<glob>" | --tool <name>
-askonce reset             Clear the current turn's grant
+Engine commands (normally invoked by hooks, not by hand):
+askonce check             Decide allow/ask for a tool call (reads hook JSON on stdin).
+askonce grant             Record an approval:  --approve-all | --bash "<cmd>" | --edit "<glob>" | --tool <name>
+askonce confirm           Approval gate for pickerless agents (records batch approval when approved).
+askonce reset             Clear the current turn's grant.
 ```
 
-## Security model and honest limitations
+`install` / `uninstall` still work as aliases for `enable` / `disable`.
 
-- **Grants are per-turn.** Claude Code's `UserPromptSubmit` hook clears the grant
-  at the start of every request, so an approval never outlives the task it was
-  for.
-- **Dangerous operations are surfaced, not hidden.** In Claude Code they are
-  flagged in the batch prompt; in the shim they are the only thing that stops
-  execution. "Approve all" means you accepted the dangerous items you were shown.
-- **askonce's own commands are auto-allowed** using a strict anchored pattern
-  that rejects shell chaining, so recording a grant never itself triggers a
-  prompt and cannot be used to smuggle in a second command.
-- **The shim is Tier 3 for a reason.** It only sees shell commands. It cannot
-  govern an agent's in-process file writes or MCP tool calls. For those, use a
-  native adapter (Claude Code today).
-- askonce reduces prompt fatigue. It is not a sandbox and not a substitute for
-  running untrusted agents in a container or VM when that is warranted.
+---
+
+## How it works
+
+askonce is two pieces:
+
+1. **An agent-agnostic core** (the `askonce` CLI): the danger list, the per-turn
+   grant store, and the allow/ask decision logic. Node.js, standard library only,
+   zero third-party dependencies.
+2. **Adapters** that wire that core into an agent using its hook system.
+
+For Claude Code it installs two hooks:
+
+- **`UserPromptSubmit`**: at the start of every request it clears the previous
+  grant and injects the directive that tells Claude to assess the whole task and
+  ask once up front.
+- **`PreToolUse`**: before each tool call it runs `askonce check`. If the
+  operation is covered by your approval, it auto-approves silently; otherwise it
+  steps aside and lets Claude's normal prompt appear.
+
+When you approve the batch, askonce records a grant for that turn, and every
+matching operation runs with no further prompts until your next message.
+
+---
+
+## Reliability and limits
+
+- **The engine is deterministic.** The hooks fire every turn and every tool call;
+  once you approve, matching operations run with no further prompts. Guaranteed.
+- **The up-front batch is a strong nudge, not a hard guarantee.** Collecting
+  approvals before starting requires the model to follow an injected instruction.
+  Claude Code does this reliably; other agents may not (see
+  [Supported agents](#supported-agents)).
+- **askonce is not a sandbox.** It reduces prompt fatigue and surfaces dangerous
+  operations. It is not a security boundary; run untrusted agents in a container
+  or VM if that is your threat model. The universal shim only sees shell commands,
+  not in-process file edits or MCP calls.
+
+---
+
+## Uninstall
+
+```sh
+askonce disable                 # removes hooks (and shell-profile line, if any)
+rm -f ~/.local/bin/askonce      # or: npm uninstall -g askonce
+rm -rf ~/.config/askonce ~/.local/state/askonce   # optional: wipe config + grants
+```
+
+Then restart Claude Code. If you installed from a clone, delete the cloned folder.
+
+---
 
 ## Contributing
 
 Adapters live in `src/adapters/`. To add one, export `{ tier, summary, install,
-doctor }` and register it in `src/adapters/index.js`. If the agent has a real
-tool-interception hook, wire it to `askonce check`. If not, delegate to the
-shell shim via `src/adapters/generic-shim.js`. Tests use Node's built-in runner:
+uninstall, doctor }` and register it in `src/adapters/index.js`. If the agent has
+a real tool-interception hook, wire it to `askonce check`; if not, delegate to the
+shell shim.
+
+Tests use Node's built-in runner, no dependencies:
 
 ```sh
-node --test
+node --test test/*.test.js
 ```
 
-No third-party dependencies. Please keep it that way.
+Please keep the project dependency-free. To debug an agent's hook behavior, run it
+with `ASKONCE_LOG=/tmp/askonce.log` to capture exactly what the agent sends.
+
+---
+
+## Publishing your own copy
+
+Before you push this to GitHub or npm, replace the `YOUR_USERNAME` and
+`YOUR NAME` placeholders in `package.json`, `.claude-plugin/marketplace.json`,
+and `adapters/claude-code/plugin/plugin.json`. One command does it (replace
+`your-handle`):
+
+```sh
+grep -rl 'YOUR_USERNAME' . --include='*.json' --include='*.md' | xargs sed -i '' 's/YOUR_USERNAME/your-handle/g'
+```
+
+(On Linux, use `sed -i` without the `''`.)
+
+---
 
 ## License
 
