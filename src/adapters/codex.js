@@ -136,8 +136,8 @@ function doctor(opts) {
 }
 
 module.exports = {
-  tier: 'native (untested live)',
-  summary: 'Codex hooks: batch approval via Codex\'s own approval prompt, then auto-approve.',
+  tier: 'experimental (may not work)',
+  summary: 'Codex hooks wire, but Codex\'s model often ignores the batch directive. See README.',
   install,
   uninstall,
   doctor,

@@ -128,8 +128,8 @@ function doctor(opts) {
 }
 
 module.exports = {
-  tier: 'native (beta, untested live)',
-  summary: 'Gemini CLI hooks: approval via Gemini\'s own prompt, then auto-approve (beta).',
+  tier: 'experimental (may not work)',
+  summary: 'Gemini CLI hooks; built to spec but not verified on a live install. See README.',
   install,
   uninstall,
   doctor,

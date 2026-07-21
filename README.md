@@ -8,9 +8,12 @@ will need, shows you one consolidated list (with dangerous operations flagged),
 and asks once: **Approve all / Review one-by-one / Deny**. After you approve,
 matching operations run without re-prompting for the rest of that turn.
 
-Built for [Claude Code](https://claude.com/claude-code) with a full-fidelity
-experience, plus a universal fallback that works with **any** CLI AI agent that
-runs shell commands.
+**v1 is for [Claude Code](https://claude.com/claude-code).** That is where it
+works reliably. Adapters for other agents (Codex, Gemini CLI, opencode, and a
+universal shell shim) exist and are wired the same way, but they are
+**experimental and may or may not work**, the honest reason is below. If you use
+Claude Code, this is for you today; if you use something else, try it but do not
+rely on it yet.
 
 > Status: v0.1, MIT licensed. Replace the `YOUR_USERNAME` placeholders in
 > `package.json`, `plugin.json`, and `.claude-plugin/marketplace.json` with your
@@ -36,27 +39,29 @@ askonce is two pieces:
 2. **Adapters** that wire that core into each agent using whatever hook or
    config surface the agent exposes.
 
-Adapters are graded into honest fidelity tiers:
+The engine (batching, danger-flagging, per-turn grant) is agent-agnostic; each
+adapter wires it into one agent. But "reliable" is a strong word, so here is the
+blunt status:
 
-Each agent gets approval through *its own* native mechanism. The engine
-(batching, danger-flagging, per-turn grant) is identical; only the approval UI
-differs. Support is honest about what's verified:
+| Agent | Status | Notes |
+|-------|--------|-------|
+| **Claude Code** | ✅ **Supported** | The native `AskUserQuestion` picker; this is what v1 targets and where it works. |
+| **Codex** | 🧪 Experimental, may not work | Hooks wire correctly, but Codex's model tends to ignore the injected directive and just run operations one-by-one (verified via its hook log). |
+| **Gemini CLI** | 🧪 Experimental, may not work | Built to Gemini's documented hook spec; not verified on a live install. |
+| **opencode** | 🧪 Experimental | Plugin that blocks dangerous shell commands. |
+| **Aider, Cursor, others** | ⚠️ Shell commands only | Universal `PATH` shim; gates dangerous shell commands, no batch UX. |
 
-| Agent | How approval is shown | Hook basis | Status |
-|-------|-----------------------|-----------|--------|
-| **Claude Code** | Native `AskUserQuestion` picker (Approve-all / Review / Deny) | `PreToolUse` + `UserPromptSubmit` | **Working, verified** |
-| **Codex** | Codex's own keypress approval prompt (via `askonce confirm`) | `PreToolUse` + `UserPromptSubmit` | Beta (built to spec, not live-tested) |
-| **Gemini CLI** | Gemini's own approval prompt (via `askonce confirm`) | `BeforeTool` + `BeforeAgent` | Beta (built to spec, not live-tested) |
-| **opencode** | Blocks dangerous shell commands | plugin | Experimental |
-| **Aider, Cursor CLI, others** | Dangerous shell commands gated | universal `PATH` shim | Works for shell commands only |
+**Why other agents are only experimental (the honest reason):** askonce nudges
+the agent, via an injected instruction each turn, to collect its permissions and
+ask once up front. It cannot *force* this; whether it happens depends on the
+model choosing to follow that instruction. Claude Code's model does so reliably.
+Other models (e.g. Codex's) frequently ignore it and fall back to their own
+one-prompt-at-a-time flow, which is exactly what askonce is meant to prevent. A
+future opt-in "enforce" mode (a hook that blocks actions until you approve a
+batch) would make it deterministic everywhere; it is not in v1.
 
-Honest scope: only agents with a Claude-Code-style hook system can get native
-"approve once, then quiet" behavior. Agents without hooks fall back to the shim,
-which only sees shell commands (not in-process edits or MCP calls). For the two
-beta adapters, one thing is genuinely unverified until tested on a live install:
-whether the agent's hook can auto-approve to suppress its own follow-up prompts.
-Run with `ASKONCE_LOG=/tmp/askonce.log` to capture exactly what an agent sends
-its hooks, which makes fixing any mismatch quick.
+Run any agent with `ASKONCE_LOG=/tmp/askonce.log` to capture exactly what it
+sends its hooks, useful for debugging an experimental adapter.
 
 ## How reliable is "ask once"?
 
@@ -71,9 +76,10 @@ Be clear-eyed about how this works:
 - **The up-front batch is a strong nudge, not a hard guarantee.** Collecting every
   future permission into one prompt requires the model to look ahead over the whole
   task and ask before starting. askonce injects a firm directive telling it to do
-  exactly that, and it's reliable for real multi-step tasks. But it is model-driven:
-  a model can still decide to just run a single command and let the normal prompt
-  handle it. askonce cannot force the model to pre-collect approvals.
+  exactly that. On **Claude Code** the model follows it reliably for real
+  multi-step tasks, which is why v1 targets Claude Code. On other agents the model
+  may ignore the directive entirely (Codex does), so askonce cannot promise the
+  behavior there. It cannot *force* the model to pre-collect approvals.
 
 If you need a hard guarantee rather than a nudge, that would require a blocking
 gate (the hook refusing any un-approved action until you approve a batch). askonce

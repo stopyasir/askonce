@@ -1,7 +1,7 @@
 {
   "name": "askonce",
   "version": "0.1.0",
-  "description": "Assess permissions up front, ask once, then stop the yes/yes/yes. Batch-approval for Claude Code and any CLI AI agent.",
+  "description": "Assess permissions up front, ask once, then stop the yes/yes/yes. Batch-approval for Claude Code (experimental support for Codex, Gemini CLI, and other agents).",
   "bin": {
     "askonce": "bin/askonce.js"
   },
