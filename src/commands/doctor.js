@@ -19,7 +19,8 @@ function run(args) {
     `(${(cfg.danger.commandPatterns || []).length} danger patterns)\n`);
 
   if (agent) {
-    try { printResult(agent, adapters.doctor(agent, { scope: args.user ? 'user' : 'project' })); }
+    // Default to user scope to match `enable` (which is global by default).
+    try { printResult(agent, adapters.doctor(agent, { scope: args.project ? 'project' : 'user' })); }
     catch (e) { process.stdout.write(color.red('Error: ' + e.message) + '\n'); return 1; }
     return 0;
   }
