@@ -27,6 +27,11 @@ user OKs, so you will not be re-prompted for approved operations this turn.
    > I'll need to: create `index.html`, `style.css`, `script.js`; run `npm init -y`.
    > ⚠️ none are destructive. Approve all, review each, or deny?
 
+   The wording above is just an example: phrase it to fit the task. What stays
+   fixed is the **option set** (the buttons): `Approve all` / `Review one by one` /
+   `Deny`. (Claude Code's picker also appends its own "type something" / chat
+   escape options; that is expected and not something askonce controls.)
+
 3. **Act on the selection:**
    - **Approve all** → run `askonce grant --approve-all`, then do the work with no
      further permission prompts.
