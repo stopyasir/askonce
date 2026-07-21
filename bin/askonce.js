@@ -11,6 +11,7 @@ const { ensure } = require('../src/core/config');
 const COMMANDS = {
   check: () => require('../src/commands/check'),
   grant: () => require('../src/commands/grant'),
+  confirm: () => require('../src/commands/confirm'),
   reset: () => require('../src/commands/reset'),
   status: () => require('../src/commands/status'),
   setup: () => require('../src/commands/setup'),
@@ -46,6 +47,8 @@ Engine commands (usually invoked by hooks/shims, not by hand):
   check                 Decide allow/ask for a tool call (reads hook JSON on stdin)
   grant                 Record an approval for the current turn
                           --approve-all | --bash "<cmd>" [--prefix] | --edit "<glob>" | --tool <name>
+  confirm               Approval gate for pickerless agents (Codex): records batch
+                          approval when the user approves it via the agent's own prompt
   reset                 Clear the current turn's grant
 
 Options:

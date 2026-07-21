@@ -66,7 +66,7 @@ function run(args) {
   const touched = [];
 
   for (const name of present) {
-    if (name === 'claude-code' || name === 'opencode') {
+    if (name === 'claude-code' || name === 'codex' || name === 'opencode') {
       try {
         const res = adapters.install(name, { scope: 'user' });
         out.push(line(res));

@@ -59,7 +59,9 @@ function run(args) {
 }
 
 function emit(format, result) {
-  if (format === 'claude') {
+  // 'claude' and 'hook' are the same wire format (Claude Code and Codex both use
+  // hookSpecificOutput.permissionDecision).
+  if (format === 'claude' || format === 'hook') {
     // Only speak up to auto-approve. For 'ask' we stay silent (exit 0, no
     // output) so Claude Code shows its normal prompt. We never emit 'deny'
     // from here. Blocking is the human's call, not ours.

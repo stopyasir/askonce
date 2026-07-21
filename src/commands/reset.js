@@ -8,7 +8,7 @@
  */
 const grantStore = require('../core/grant');
 const { readStdin } = require('../core/io');
-const { INSTRUCTION } = require('../core/instruction');
+const { getInstruction } = require('../core/instruction');
 
 function run(args) {
   let key = args.key;
@@ -28,13 +28,12 @@ function run(args) {
 
   if (fromHook) {
     // UserPromptSubmit hook: reset the grant AND inject the batch-permission
-    // directive so the behavior applies to every turn (not just when the skill
-    // happens to load). Unless the user opted out of the reminder.
+    // directive for THIS agent (--agent), so the behavior applies every turn.
     if (!args['no-context']) {
       process.stdout.write(JSON.stringify({
         hookSpecificOutput: {
           hookEventName: 'UserPromptSubmit',
-          additionalContext: INSTRUCTION,
+          additionalContext: getInstruction(args.agent || 'claude-code'),
         },
       }) + '\n');
     }

@@ -1,10 +1,15 @@
 'use strict';
 /**
- * The per-turn directive injected into the model's context by the
- * UserPromptSubmit hook. This is what turns "yes/yes/yes" into "ask once".
- * Kept short on purpose: it is prepended to every turn.
+ * Per-turn directives injected into the model's context by each agent's
+ * UserPromptSubmit hook. Each agent gets the directive that matches ITS native
+ * way of asking the user:
+ *   - claude-code: the AskUserQuestion picker (arrow-key selectable prompt).
+ *   - codex:       a single `askonce confirm` command that surfaces Codex's own
+ *                  native approval prompt (keypress), since Codex has no picker.
  */
-const INSTRUCTION = [
+
+// Claude Code: use the native selectable picker.
+const CLAUDE_CODE = [
   'askonce is active (batch-permission mode).',
   'Before acting on this request:',
   '1. Determine every shell command, file edit, and tool/MCP call you will need.',
@@ -26,4 +31,29 @@ const INSTRUCTION = [
   'mid-task, do a brief top-up AskUserQuestion.',
 ].join('\n');
 
-module.exports = { INSTRUCTION };
+// Codex: no picker tool exists, so route the single approval through Codex's own
+// native approval prompt via one `askonce confirm` command.
+const CODEX = [
+  'askonce is active (batch-permission mode).',
+  'Before acting on this request:',
+  '1. Determine every shell command, file edit, and tool/MCP call you will need.',
+  '2. In ONE short message, summarize those operations grouped and readable, and',
+  '   name any DANGEROUS (destructive/irreversible) ones explicitly.',
+  '3. Then run exactly this one command to get approval:',
+  '     askonce confirm --summary "<one-line summary of the whole plan>"',
+  '   Codex shows its normal approval prompt for that command (a keypress, no',
+  '   typing). If the user approves it, askonce records batch approval and you',
+  '   proceed with NO further prompts. If it is denied, stop and replan.',
+  'Do not ask the user to type a free-text answer. Never ask about read-only',
+  'operations. For a new unforeseen need mid-task, run askonce confirm again for',
+  'just the new items.',
+].join('\n');
+
+const BY_AGENT = { 'claude-code': CLAUDE_CODE, codex: CODEX };
+
+function getInstruction(agent) {
+  return BY_AGENT[agent] || CLAUDE_CODE;
+}
+
+// INSTRUCTION kept for backward compatibility (defaults to the Claude Code one).
+module.exports = { INSTRUCTION: CLAUDE_CODE, getInstruction };

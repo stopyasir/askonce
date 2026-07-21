@@ -22,7 +22,7 @@ const SKILL_SRC = path.resolve(__dirname, '..', '..', 'adapters', 'claude-code',
 // Quote for a POSIX/Windows shell command string.
 const q = (s) => `"${s}"`;
 const checkCmd = () => `${q(NODE)} ${q(BIN)} check --format claude`;
-const resetCmd = () => `${q(NODE)} ${q(BIN)} reset`;
+const resetCmd = () => `${q(NODE)} ${q(BIN)} reset --agent claude-code`;
 
 const MARKER = 'askonce'; // used to detect/replace our own entries
 

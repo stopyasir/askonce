@@ -40,14 +40,17 @@ Adapters are graded into honest fidelity tiers:
 
 | Tier | What you get | Agents |
 |------|--------------|--------|
-| **Full** | Pre-flight assessment, one batch prompt with dangerous items flagged, Approve-all / Review-one-by-one / Deny, per-turn grant. | Claude Code |
+| **Full (picker)** | Pre-flight assessment, one native `AskUserQuestion` picker (Approve-all / Review-one-by-one / Deny), per-turn grant. | Claude Code |
+| **Native (own prompt)** | Same engine (assess, one approval, per-turn grant), but the single approval is surfaced through the agent's OWN native approval prompt via `askonce confirm` (no picker tool exists there). | Codex |
 | **Native gate** (experimental) | Real interception + "approve and remember," without the pre-flight list. | opencode |
-| **Universal shim** | A `PATH` command-shim that gates dangerous shell commands. Works with any agent that shells out. Does not see in-process file edits or MCP calls. | Aider, Codex CLI, Gemini CLI, Cursor CLI, and anything else |
+| **Universal shim** | A `PATH` command-shim that gates dangerous shell commands. Works with any agent that shells out. Does not see in-process file edits or MCP calls. | Aider, Gemini CLI, Cursor CLI, and anything else |
 
-The "assess and list everything up front" experience needs the model's
-cooperation, which is why it is Claude-Code-first. The shim still removes the
-repetitive prompting everywhere else by only stopping for genuinely dangerous
-commands and remembering your answer for the shell session.
+Each agent gets approval through *its own* native mechanism: Claude Code's
+selectable picker, Codex's keypress approval prompt, and so on. The difference is
+UI, not engine, the batching, danger-flagging, and per-turn grant are the same.
+
+> Codex support is built to its documented hook spec but has not yet been run
+> against a live Codex here, so treat it as beta and report anything off.
 
 ## Install
 
@@ -100,6 +103,7 @@ Want it in just one project instead of globally? `askonce enable claude-code --p
 universal shim. To target one explicitly:
 
 ```sh
+askonce enable codex            # native Codex hooks (approval via Codex's own prompt; beta)
 askonce enable shell-shim       # universal: gates dangerous shell commands for any agent
 askonce enable opencode         # experimental native plugin
 askonce enable aider            # (uses the universal shell shim)

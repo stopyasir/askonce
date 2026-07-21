@@ -5,3 +5,4 @@ coverage/
 .askonce-home/
 /tmp-*
 *.tgz
+newproj/
