@@ -17,6 +17,7 @@ const COMMANDS = {
   setup: () => require('../src/commands/setup'),
   enable: () => require('../src/commands/enable'),
   disable: () => require('../src/commands/disable'),
+  enforce: () => require('../src/commands/enforce'),
   install: () => require('../src/commands/enable'), // alias for enable
   uninstall: () => require('../src/commands/disable'), // alias for disable
   doctor: () => require('../src/commands/doctor'),
@@ -36,6 +37,8 @@ Commands:
   enable [agent]        Turn askonce ON, GLOBALLY by default (one-time setup).
                           No agent = auto-detect your agents and set up everything.
   disable [agent]       Turn askonce OFF (undo enable).
+  enforce on|off        Opt-in blocking gate: BLOCK actions until you approve a batch
+                          (reliable "ask once"; Claude Code). Default off (nudge only).
   setup                 Interactive wizard: review/edit the danger list.
   doctor [agent]        Verify config + wiring.
   status                Show config + the current turn's grant.

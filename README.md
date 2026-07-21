@@ -26,6 +26,7 @@ your desk clicking "yes" one command at a time.
 - [Command reference](#command-reference)
 - [How it works](#how-it-works)
 - [Reliability and limits](#reliability-and-limits)
+- [Enforce mode](#enforce-mode)
 - [Uninstall](#uninstall)
 - [Contributing](#contributing)
 - [Forking](#forking)
@@ -157,9 +158,8 @@ instruction each turn that asks the agent to collect its permissions and ask onc
 up front. It cannot *force* this; whether it happens depends on the model
 following that instruction. Claude Code's model does so reliably. Other models
 (Codex's, for example) frequently ignore it and fall back to their own
-one-prompt-at-a-time behavior. A future opt-in "enforce" mode (a hook that blocks
-actions until you approve a batch) would make it deterministic on any agent; it
-is not in v1.
+one-prompt-at-a-time behavior. If you need it to be deterministic on any agent,
+turn on [enforce mode](#enforce-mode), which blocks actions until you approve.
 
 ---
 
@@ -251,14 +251,45 @@ matching operation runs with no further prompts until your next message.
 
 - **The engine is deterministic.** The hooks fire every turn and every tool call;
   once you approve, matching operations run with no further prompts. Guaranteed.
-- **The up-front batch is a strong nudge, not a hard guarantee.** Collecting
-  approvals before starting requires the model to follow an injected instruction.
-  Claude Code does this reliably; other agents may not (see
-  [Supported agents](#supported-agents)).
+- **By default, the up-front batch is a strong nudge, not a hard guarantee.**
+  Collecting approvals before starting requires the model to follow an injected
+  instruction. Claude Code does this reliably; other agents may not (see
+  [Supported agents](#supported-agents)). If you want a hard guarantee, turn on
+  [enforce mode](#enforce-mode).
 - **askonce is not a sandbox.** It reduces prompt fatigue and surfaces dangerous
   operations. It is not a security boundary; run untrusted agents in a container
   or VM if that is your threat model. The universal shim only sees shell commands,
   not in-process file edits or MCP calls.
+
+---
+
+## Enforce mode
+
+By default askonce *nudges* the model to ask once. If the model ignores the
+nudge (some do, especially non-Claude agents), you fall back to normal
+one-at-a-time prompts. **Enforce mode makes it deterministic:**
+
+```sh
+askonce enforce on      # turn it on   (askonce enforce off to revert)
+```
+
+With it on, the hook **blocks** any un-approved action and tells the model it
+must get your approval first. The model cannot make progress without it, so it
+runs `askonce confirm`, you approve **once** through your agent's native prompt,
+and everything after runs untouched. It does not rely on the model volunteering
+the batch.
+
+Trade-offs:
+
+- The first action is hard-stopped until you approve (by design).
+- The single approval comes via the native prompt (for one `askonce confirm`
+  step), not the `AskUserQuestion` picker, because that is the part the model
+  cannot fake. A model cannot self-approve: only your response to the native
+  prompt records a valid grant.
+- It is per-turn: each new request asks once, then goes quiet.
+
+Enforce mode reads a config flag, so no re-wiring is needed. Just
+`askonce enforce on` and restart your agent.
 
 ---
 

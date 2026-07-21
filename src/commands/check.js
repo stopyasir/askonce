@@ -64,14 +64,13 @@ function emit(format, result) {
   // 'claude' and 'hook' are the same wire format (Claude Code and Codex both use
   // hookSpecificOutput.permissionDecision).
   if (format === 'claude' || format === 'hook') {
-    // Only speak up to auto-approve. For 'ask' we stay silent (exit 0, no
-    // output) so Claude Code shows its normal prompt. We never emit 'deny'
-    // from here. Blocking is the human's call, not ours.
-    if (result.decision === 'allow') {
+    // 'allow' auto-approves; 'deny' blocks (enforce mode); 'ask' stays silent so
+    // the agent shows its normal prompt.
+    if (result.decision === 'allow' || result.decision === 'deny') {
       process.stdout.write(JSON.stringify({
         hookSpecificOutput: {
           hookEventName: 'PreToolUse',
-          permissionDecision: 'allow',
+          permissionDecision: result.decision,
           permissionDecisionReason: 'askonce: ' + result.reason,
         },
       }) + '\n');
@@ -79,10 +78,10 @@ function emit(format, result) {
     return 0;
   }
   if (format === 'gemini') {
-    // Gemini CLI BeforeTool uses a top-level `decision`. Only speak up to allow;
-    // stay silent otherwise so Gemini's normal approval flow proceeds.
-    if (result.decision === 'allow') {
-      process.stdout.write(JSON.stringify({ decision: 'allow', reason: 'askonce: ' + result.reason }) + '\n');
+    // Gemini CLI BeforeTool uses a top-level `decision`. Speak up to allow or
+    // deny; stay silent on 'ask' so Gemini's normal flow proceeds.
+    if (result.decision === 'allow' || result.decision === 'deny') {
+      process.stdout.write(JSON.stringify({ decision: result.decision, reason: 'askonce: ' + result.reason }) + '\n');
     }
     return 0;
   }

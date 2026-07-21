@@ -60,6 +60,10 @@ function defaults() {
       autoApproveReadonly: true,
       // Treat writes to protectedPaths as dangerous (surfaced in the batch).
       protectSecrets: true,
+      // Enforce mode (opt-in): the PreToolUse hook BLOCKS any un-approved action
+      // until the user approves a batch via `askonce confirm`. Makes "ask once"
+      // deterministic instead of relying on the model to volunteer the batch.
+      enforce: false,
     },
     danger: {
       commandPatterns: DEFAULT_DANGER_COMMANDS.map((d) => ({ ...d })),

@@ -21,6 +21,10 @@ function run(args) {
   const grant = grantStore.read(key) || grantStore.empty(key, nowIso);
   if (!grant.createdAt) grant.createdAt = nowIso;
   grant.approveAll = true;
+  // Marks this grant as genuinely user-approved: `confirm` only runs after the
+  // user approves the agent's native prompt for it. Enforce mode honors only
+  // grants carrying this flag, so the model cannot self-approve via `grant`.
+  grant.approvedByUser = true;
   grantStore.write(key, grant);
 
   const summary = args.summary || (args._ && args._.join(' ')) || 'all planned operations';

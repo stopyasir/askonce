@@ -68,7 +68,11 @@ const CONFIRM = [
 
 const BY_AGENT = { 'claude-code': CLAUDE_CODE, codex: CONFIRM, gemini: CONFIRM };
 
-function getInstruction(agent) {
+// When enforce mode is on, EVERY agent uses the confirm gate (the native prompt),
+// because actions are blocked until an approval exists and the picker's grant
+// does not count. So hand the model the confirm directive regardless of agent.
+function getInstruction(agent, enforce) {
+  if (enforce) return CONFIRM;
   return BY_AGENT[agent] || CLAUDE_CODE;
 }
 

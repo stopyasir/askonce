@@ -24,6 +24,9 @@ const EDIT_TOOLS = new Set([
   'write_file', 'replace', 'edit_file', 'apply_patch', 'create_file',
 ]);
 const WEB_TOOLS = new Set(['WebFetch', 'web_fetch']);
+// Communication / planning tools: never actions that need approval. They must
+// stay allowed even in enforce mode, or the model could not ask you anything.
+const META_TOOLS = new Set(['AskUserQuestion', 'ExitPlanMode', 'update_plan', 'TodoWrite']);
 
 function firstString(obj, keys) {
   for (const k of keys) {
@@ -48,6 +51,13 @@ function classify(toolName, toolInput, config) {
     dangerous: false,
     reasons: [],
   };
+
+  if (META_TOOLS.has(toolName)) {
+    op.kind = 'meta';
+    op.readonly = true;
+    op.summary = toolName;
+    return op;
+  }
 
   if (BASH_TOOLS.has(toolName)) {
     const command = firstString(toolInput, ['command', 'cmd', 'script', 'commandLine']) || '';
