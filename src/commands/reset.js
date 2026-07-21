@@ -18,6 +18,7 @@ function eventNameFor(agent) {
 }
 
 function run(args) {
+  if (args.log) process.env.ASKONCE_LOG = args.log; // bake-in debug target
   const agent = args.agent || 'claude-code';
   const rawStdin = readStdin();
   let key = args.key;

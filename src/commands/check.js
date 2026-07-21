@@ -22,6 +22,7 @@ function keyFor(explicit, hookCwd) {
 }
 
 function run(args) {
+  if (args.log) process.env.ASKONCE_LOG = args.log; // bake-in debug target
   const config = load();
   const format = args.format || 'plain';
 
