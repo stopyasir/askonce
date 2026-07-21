@@ -11,15 +11,16 @@ const claudeCode = require('./claude-code');
 const shellShim = require('./shell-shim');
 const opencode = require('./opencode');
 const codex = require('./codex');
+const gemini = require('./gemini');
 const generic = require('./generic-shim');
 
 const REGISTRY = {
   'claude-code': claudeCode,
   codex,
+  gemini,
   'shell-shim': shellShim,
   opencode,
   aider: generic.forAgent('aider', 'Aider (Python pair-programmer)'),
-  gemini: generic.forAgent('gemini', 'Google Gemini CLI'),
   cursor: generic.forAgent('cursor', 'Cursor CLI'),
 };
 

@@ -7,11 +7,23 @@
  */
 const { classifyCommand, isProtectedPath } = require('./danger');
 
-// Tool names (across agents) that only read state and are safe to auto-approve.
+// Tool names across agents (Claude Code PascalCase, Gemini/Codex snake_case).
+// Shell/command execution:
+const BASH_TOOLS = new Set([
+  'Bash', 'shell', 'run_shell_command', 'exec', 'local_shell', 'shell_command', 'execute_command',
+]);
+// Read-only operations that are safe to auto-approve:
 const READONLY_TOOLS = new Set([
   'Read', 'Glob', 'Grep', 'LS', 'NotebookRead', 'WebSearch', 'TodoWrite',
+  'read_file', 'read_many_files', 'list_directory', 'glob', 'search_file_content',
+  'google_web_search', 'grep',
 ]);
-const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Update']);
+// File create/edit/write:
+const EDIT_TOOLS = new Set([
+  'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Update',
+  'write_file', 'replace', 'edit_file', 'apply_patch', 'create_file',
+]);
+const WEB_TOOLS = new Set(['WebFetch', 'web_fetch']);
 
 function firstString(obj, keys) {
   for (const k of keys) {
@@ -37,8 +49,8 @@ function classify(toolName, toolInput, config) {
     reasons: [],
   };
 
-  if (toolName === 'Bash' || toolName === 'shell') {
-    const command = firstString(toolInput, ['command', 'cmd', 'script']) || '';
+  if (BASH_TOOLS.has(toolName)) {
+    const command = firstString(toolInput, ['command', 'cmd', 'script', 'commandLine']) || '';
     op.kind = 'bash';
     op.command = command;
     op.summary = command ? `$ ${command}` : 'shell command';
@@ -49,7 +61,7 @@ function classify(toolName, toolInput, config) {
   }
 
   if (EDIT_TOOLS.has(toolName)) {
-    const p = firstString(toolInput, ['file_path', 'path', 'notebook_path', 'filePath']);
+    const p = firstString(toolInput, ['file_path', 'path', 'notebook_path', 'filePath', 'absolute_path']);
     op.kind = 'edit';
     op.path = p;
     op.summary = `edit ${p || '(file)'}`;
@@ -66,9 +78,9 @@ function classify(toolName, toolInput, config) {
     return op;
   }
 
-  if (toolName === 'WebFetch') {
+  if (WEB_TOOLS.has(toolName)) {
     op.kind = 'web';
-    op.url = firstString(toolInput, ['url']);
+    op.url = firstString(toolInput, ['url', 'prompt']);
     op.summary = `fetch ${op.url || '(url)'}`;
     return op;
   }

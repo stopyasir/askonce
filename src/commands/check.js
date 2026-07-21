@@ -55,6 +55,7 @@ function run(args) {
   const result = args.shim ? decideShim(op, grant, config) : decide(op, grant, config);
   // Attach a little context for humans/tests.
   result.op = { kind: op.kind, summary: op.summary, dangerous: op.dangerous, reasons: op.reasons };
+  require('../core/debuglog').log({ event: 'check', format, toolName, kind: op.kind, decision: result.decision, raw: stdinRaw });
   return emit(format, result);
 }
 
@@ -73,6 +74,14 @@ function emit(format, result) {
           permissionDecisionReason: 'askonce: ' + result.reason,
         },
       }) + '\n');
+    }
+    return 0;
+  }
+  if (format === 'gemini') {
+    // Gemini CLI BeforeTool uses a top-level `decision`. Only speak up to allow;
+    // stay silent otherwise so Gemini's normal approval flow proceeds.
+    if (result.decision === 'allow') {
+      process.stdout.write(JSON.stringify({ decision: 'allow', reason: 'askonce: ' + result.reason }) + '\n');
     }
     return 0;
   }

@@ -31,9 +31,10 @@ const CLAUDE_CODE = [
   'mid-task, do a brief top-up AskUserQuestion.',
 ].join('\n');
 
-// Codex: no picker tool exists, so route the single approval through Codex's own
-// native approval prompt via one `askonce confirm` command.
-const CODEX = [
+// Pickerless agents (Codex, Gemini, ...): no selectable-question tool exists, so
+// route the single approval through the agent's OWN native approval prompt via
+// one `askonce confirm` command.
+const CONFIRM = [
   'askonce is active (batch-permission mode).',
   'Before acting on this request:',
   '1. Determine every shell command, file edit, and tool/MCP call you will need.',
@@ -41,7 +42,7 @@ const CODEX = [
   '   name any DANGEROUS (destructive/irreversible) ones explicitly.',
   '3. Then run exactly this one command to get approval:',
   '     askonce confirm --summary "<one-line summary of the whole plan>"',
-  '   Codex shows its normal approval prompt for that command (a keypress, no',
+  '   Your agent shows its normal approval prompt for that command (a keypress, no',
   '   typing). If the user approves it, askonce records batch approval and you',
   '   proceed with NO further prompts. If it is denied, stop and replan.',
   'Do not ask the user to type a free-text answer. Never ask about read-only',
@@ -49,7 +50,7 @@ const CODEX = [
   'just the new items.',
 ].join('\n');
 
-const BY_AGENT = { 'claude-code': CLAUDE_CODE, codex: CODEX };
+const BY_AGENT = { 'claude-code': CLAUDE_CODE, codex: CONFIRM, gemini: CONFIRM };
 
 function getInstruction(agent) {
   return BY_AGENT[agent] || CLAUDE_CODE;

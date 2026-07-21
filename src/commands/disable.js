@@ -40,7 +40,7 @@ function run(args) {
 
   // No agent: undo everything, in both scopes for the native agents to be safe.
   process.stdout.write(color.bold('askonce: disabling everywhere\n\n'));
-  for (const name of ['claude-code', 'codex', 'opencode']) {
+  for (const name of ['claude-code', 'codex', 'gemini', 'opencode']) {
     for (const sc of ['user', 'project']) {
       try {
         const res = adapters.uninstall(name, { scope: sc });

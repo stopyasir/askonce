@@ -38,19 +38,25 @@ askonce is two pieces:
 
 Adapters are graded into honest fidelity tiers:
 
-| Tier | What you get | Agents |
-|------|--------------|--------|
-| **Full (picker)** | Pre-flight assessment, one native `AskUserQuestion` picker (Approve-all / Review-one-by-one / Deny), per-turn grant. | Claude Code |
-| **Native (own prompt)** | Same engine (assess, one approval, per-turn grant), but the single approval is surfaced through the agent's OWN native approval prompt via `askonce confirm` (no picker tool exists there). | Codex |
-| **Native gate** (experimental) | Real interception + "approve and remember," without the pre-flight list. | opencode |
-| **Universal shim** | A `PATH` command-shim that gates dangerous shell commands. Works with any agent that shells out. Does not see in-process file edits or MCP calls. | Aider, Gemini CLI, Cursor CLI, and anything else |
+Each agent gets approval through *its own* native mechanism. The engine
+(batching, danger-flagging, per-turn grant) is identical; only the approval UI
+differs. Support is honest about what's verified:
 
-Each agent gets approval through *its own* native mechanism: Claude Code's
-selectable picker, Codex's keypress approval prompt, and so on. The difference is
-UI, not engine, the batching, danger-flagging, and per-turn grant are the same.
+| Agent | How approval is shown | Hook basis | Status |
+|-------|-----------------------|-----------|--------|
+| **Claude Code** | Native `AskUserQuestion` picker (Approve-all / Review / Deny) | `PreToolUse` + `UserPromptSubmit` | **Working, verified** |
+| **Codex** | Codex's own keypress approval prompt (via `askonce confirm`) | `PreToolUse` + `UserPromptSubmit` | Beta (built to spec, not live-tested) |
+| **Gemini CLI** | Gemini's own approval prompt (via `askonce confirm`) | `BeforeTool` + `BeforeAgent` | Beta (built to spec, not live-tested) |
+| **opencode** | Blocks dangerous shell commands | plugin | Experimental |
+| **Aider, Cursor CLI, others** | Dangerous shell commands gated | universal `PATH` shim | Works for shell commands only |
 
-> Codex support is built to its documented hook spec but has not yet been run
-> against a live Codex here, so treat it as beta and report anything off.
+Honest scope: only agents with a Claude-Code-style hook system can get native
+"approve once, then quiet" behavior. Agents without hooks fall back to the shim,
+which only sees shell commands (not in-process edits or MCP calls). For the two
+beta adapters, one thing is genuinely unverified until tested on a live install:
+whether the agent's hook can auto-approve to suppress its own follow-up prompts.
+Run with `ASKONCE_LOG=/tmp/askonce.log` to capture exactly what an agent sends
+its hooks, which makes fixing any mismatch quick.
 
 ## Install
 
@@ -104,6 +110,7 @@ universal shim. To target one explicitly:
 
 ```sh
 askonce enable codex            # native Codex hooks (approval via Codex's own prompt; beta)
+askonce enable gemini           # native Gemini CLI hooks (approval via Gemini's own prompt; beta)
 askonce enable shell-shim       # universal: gates dangerous shell commands for any agent
 askonce enable opencode         # experimental native plugin
 askonce enable aider            # (uses the universal shell shim)

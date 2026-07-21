@@ -10,30 +10,36 @@ const grantStore = require('../core/grant');
 const { readStdin } = require('../core/io');
 const { getInstruction } = require('../core/instruction');
 
+// The turn-start event differs per agent: Claude Code / Codex fire
+// UserPromptSubmit; Gemini fires BeforeAgent. The additionalContext field name
+// is the same across all three.
+function eventNameFor(agent) {
+  return agent === 'gemini' ? 'BeforeAgent' : 'UserPromptSubmit';
+}
+
 function run(args) {
+  const agent = args.agent || 'claude-code';
+  const rawStdin = readStdin();
   let key = args.key;
   let fromHook = false;
-  if (!key) {
-    const raw = readStdin();
-    if (raw && raw.trim().startsWith('{')) {
-      try {
-        const payload = JSON.parse(raw);
-        key = payload.cwd;
-        fromHook = true;
-      } catch (e) {}
-    }
+  if (!key && rawStdin && rawStdin.trim().startsWith('{')) {
+    try {
+      key = JSON.parse(rawStdin).cwd;
+      fromHook = true;
+    } catch (e) {}
   }
   key = key || process.cwd();
   grantStore.reset(key);
+  require('../core/debuglog').log({ event: 'reset', agent, fromHook, raw: rawStdin });
 
   if (fromHook) {
-    // UserPromptSubmit hook: reset the grant AND inject the batch-permission
-    // directive for THIS agent (--agent), so the behavior applies every turn.
+    // Turn-start hook: reset the grant AND inject the batch-permission directive
+    // for THIS agent, so the behavior applies every turn.
     if (!args['no-context']) {
       process.stdout.write(JSON.stringify({
         hookSpecificOutput: {
-          hookEventName: 'UserPromptSubmit',
-          additionalContext: getInstruction(args.agent || 'claude-code'),
+          hookEventName: eventNameFor(agent),
+          additionalContext: getInstruction(agent),
         },
       }) + '\n');
     }
