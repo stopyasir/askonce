@@ -24,7 +24,14 @@ re-prompted for approved operations this turn.
    NOT begin work and discover permissions as you go. Skip only genuinely
    read-only steps (Read, Grep, Glob, LS, search); those are auto-approved.
 
-2. **Ask with the picker, never plain text.** Use the `AskUserQuestion` tool so
+2. **Count what needs approval, then choose:**
+   - **Zero** (all read-only) → just proceed.
+   - **Exactly one** → do NOT use the picker. Batching one thing is pointless; just
+     run it and let Claude's normal single prompt handle it.
+   - **Two or more** → you MUST use the picker, up front, before starting any of
+     them. This is the case askonce exists for.
+
+   **The picker (two or more), never plain text.** Use the `AskUserQuestion` tool so
    the user SELECTS an option (arrow keys / click), instead of typing a reply.
    The first question offers three options: **Approve all**, **Review one by one**,
    **Deny**. Put the plan in the question text, and name any dangerous operations
