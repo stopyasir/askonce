@@ -55,7 +55,7 @@ commands and remembering your answer for the shell session.
 
 ```sh
 npm install -g askonce
-askonce install claude-code     # wire up Claude Code (project scope)
+askonce enable                  # detect your agents and turn askonce on, globally
 ```
 
 ### Option B: from a clone (no npm global)
@@ -63,7 +63,7 @@ askonce install claude-code     # wire up Claude Code (project scope)
 ```sh
 git clone https://github.com/YOUR_USERNAME/askonce.git
 cd askonce
-./install.sh claude-code        # links the CLI into ~/.local/bin and wires Claude Code
+./install.sh                    # links the CLI into ~/.local/bin AND enables globally
 ```
 
 ### Option C: Claude Code plugin
@@ -78,29 +78,36 @@ Add the marketplace and install the plugin (the plugin's hooks call the
 
 Then **restart Claude Code** so it loads the hooks.
 
-## Quick start (Claude Code)
+## Quick start: set it once, forget it
 
 ```sh
-askonce install claude-code     # writes hooks + installs the skill
-askonce setup                   # optional: review/edit the danger list
-askonce doctor                  # verify wiring
-# restart Claude Code
+askonce enable        # auto-detects installed agents, wires them GLOBALLY, sets up the shim
+askonce doctor        # verify
+# restart Claude Code / open a new terminal
 ```
 
-That is it. On your next request, the agent will present one batch of
-permissions instead of prompting per call.
+`askonce enable` is a one-time thing. Because it wires into your **user** config
+(`~/.claude/settings.json`) rather than a single project, it applies to every
+session in every project from then on, with nothing more to do. On your next
+request the agent presents one batch of permissions instead of prompting per
+call. Undo everything at any time with `askonce disable`.
+
+Want it in just one project instead of globally? `askonce enable claude-code --project`.
 
 ## Other agents
 
+`askonce enable` (no argument) already sets up every agent it detects plus the
+universal shim. To target one explicitly:
+
 ```sh
-askonce install shell-shim      # universal: gates dangerous shell commands for any agent
-askonce install opencode        # experimental native plugin
-askonce install aider           # (uses the universal shell shim)
+askonce enable shell-shim       # universal: gates dangerous shell commands for any agent
+askonce enable opencode         # experimental native plugin
+askonce enable aider            # (uses the universal shell shim)
 ```
 
-For the shell shim, add its directory to your PATH as printed by the installer,
-then reload your shell. Safe commands run untouched; dangerous ones ask once and
-can be approved for the whole shell session.
+`enable` adds the shim to your PATH (via your shell profile) automatically; pass
+`--no-rc` to skip that and wire PATH yourself. Safe commands run untouched;
+dangerous ones ask once and can be approved for the whole shell session.
 
 ## The danger list
 
@@ -138,11 +145,15 @@ the start of every turn.
 ## Command reference
 
 ```
-askonce setup             Interactive wizard (danger list + adapters)
-askonce install <agent>   Wire up an agent (claude-code | shell-shim | opencode | aider | codex | gemini | cursor)
+askonce enable [agent]    Turn askonce ON, global by default. No agent = auto-detect + set up everything.
+askonce disable [agent]   Turn askonce OFF (undo enable)
+askonce setup             Interactive wizard (edit the danger list)
 askonce doctor [agent]    Verify config + adapter wiring
 askonce status            Show config + the current turn's grant
-askonce list              List available adapters
+askonce list              List available adapters (marks detected ones)
+
+# flags: --project (this project only, default is global) | --no-rc (enable: skip shell-profile edit)
+# install / uninstall remain as aliases for enable / disable.
 
 # usually invoked by hooks/shims, not by hand:
 askonce check             Decide allow/ask for a tool call (hook JSON on stdin)

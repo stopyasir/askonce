@@ -14,10 +14,12 @@ const COMMANDS = {
   reset: () => require('../src/commands/reset'),
   status: () => require('../src/commands/status'),
   setup: () => require('../src/commands/setup'),
-  install: () => require('../src/commands/install'),
-  uninstall: () => require('../src/commands/uninstall'),
+  enable: () => require('../src/commands/enable'),
+  disable: () => require('../src/commands/disable'),
+  install: () => require('../src/commands/enable'), // alias for enable
+  uninstall: () => require('../src/commands/disable'), // alias for disable
   doctor: () => require('../src/commands/doctor'),
-  list: () => require('../src/commands/install'), // list == install with no agent
+  list: () => require('../src/commands/list'),
 };
 
 function version() {
@@ -30,12 +32,15 @@ function help() {
 Usage: askonce <command> [options]
 
 Commands:
-  setup                 Interactive wizard: review/edit the danger list, install adapters
-  install <agent>       Wire up an agent (claude-code, shell-shim, opencode, aider, ...)
-  uninstall <agent>     Remove an agent's wiring (run before uninstalling the CLI)
-  doctor [agent]        Verify config + adapter wiring
-  status                Show config + the current turn's grant
-  list                  List available agent adapters
+  enable [agent]        Turn askonce ON, GLOBALLY by default (one-time setup).
+                          No agent = auto-detect your agents and set up everything.
+  disable [agent]       Turn askonce OFF (undo enable).
+  setup                 Interactive wizard: review/edit the danger list.
+  doctor [agent]        Verify config + wiring.
+  status                Show config + the current turn's grant.
+  list                  List available agent adapters (marks detected ones).
+
+  (install/uninstall still work as aliases for enable/disable.)
 
 Engine commands (usually invoked by hooks/shims, not by hand):
   check                 Decide allow/ask for a tool call (reads hook JSON on stdin)
@@ -44,7 +49,8 @@ Engine commands (usually invoked by hooks/shims, not by hand):
   reset                 Clear the current turn's grant
 
 Options:
-  --user | --project    Install scope (default: project)
+  --project             Wire this project only (default is --user, i.e. global)
+  --no-rc               With enable: do not edit your shell profile for the shim
   -h, --help            Show this help
   -v, --version         Show version
 

@@ -1,11 +1,12 @@
 #!/bin/sh
 # askonce install script (fallback for people who don't want npm).
 #
-# Run from a clone:   ./install.sh            # just install the `askonce` CLI
-#                     ./install.sh claude-code # ...and wire up an agent
+#   ./install.sh              # install the CLI AND enable askonce globally (one-time setup)
+#   ./install.sh --cli-only   # install just the `askonce` command, do not enable anything
+#   ./install.sh claude-code  # install the CLI and enable a specific agent only
 #
-# It symlinks the CLI into ~/.local/bin (no sudo needed) and, optionally, runs
-# `askonce install <agent>`.
+# It symlinks the CLI into ~/.local/bin (no sudo needed), then runs
+# `askonce enable` so it works in every session with nothing more to do.
 set -eu
 
 REPO="$(cd "$(dirname "$0")" && pwd)"
@@ -50,14 +51,22 @@ case ":$PATH:" in
     ;;
 esac
 
-# 4. Optional: wire up an agent passed as the first argument.
-if [ "$#" -ge 1 ]; then
+# 4. Complete the one-time setup by enabling askonce globally, unless the user
+#    asked for the CLI only.
+if [ "${1:-}" = "--cli-only" ]; then
   echo ""
-  node "$BIN_SRC" install "$@"
+  echo "Installed the CLI only. Enable it whenever you like with:  askonce enable"
+else
+  echo ""
+  if [ "$#" -ge 1 ]; then
+    node "$BIN_SRC" enable "$@"    # enable a specific agent
+  else
+    node "$BIN_SRC" enable         # auto-detect + enable everything, globally
+  fi
 fi
 
 echo ""
-echo "Done. Next:"
+echo "Tips:"
+echo "  askonce doctor            # verify everything is wired"
 echo "  askonce setup             # review/edit the danger list (interactive)"
-echo "  askonce install claude-code   # wire up Claude Code (or: shell-shim, opencode, ...)"
-echo "  askonce doctor            # verify everything"
+echo "  askonce disable           # undo everything askonce set up"

@@ -56,6 +56,8 @@ function install(opts) {
 
   return {
     ok: true,
+    dir,
+    linked,
     message: [
       `Installed ${linked} command shim(s) in ${dir}`,
       '',

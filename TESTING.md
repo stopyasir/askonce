@@ -47,15 +47,20 @@ cd ~/askonce-test/package && ./install.sh
 export PATH="$HOME/.local/bin:$PATH"   # add to ~/.zshrc or ~/.bashrc to persist
 ```
 
-## 3. Wire up Claude Code
+## 3. Turn askonce on (one time)
 
 ```sh
-mkdir -p ~/askonce-demo && cd ~/askonce-demo
-askonce install claude-code            # writes hooks + installs the skill (this project)
-askonce doctor claude-code --project   # expect: both hooks = yes, bin resolvable = yes
+askonce enable        # auto-detects Claude Code, wires it globally, sets up the shim
+askonce doctor        # expect: PreToolUse + UserPromptSubmit = yes, bin resolvable = yes
 ```
 
-Then **fully quit and reopen Claude Code** so it loads the hooks.
+This is global (it writes to `~/.claude/settings.json`), so it applies to every
+Claude Code session from now on. Then **fully quit and reopen Claude Code** so it
+loads the hooks.
+
+> Prefer to keep the test contained to one folder? Use
+> `mkdir -p ~/askonce-demo && cd ~/askonce-demo && askonce enable claude-code --project`
+> instead, and run Claude Code from that folder.
 
 ## 4. Try it
 
@@ -72,11 +77,11 @@ Those should show up **flagged as dangerous** in the batch.
 
 ## 5. Remove it cleanly (order matters)
 
-Remove the hooks before removing the CLI, so no broken hook reference is left:
+Turn askonce off (removes hooks and the shell-profile line) before removing the
+CLI, so no broken hook reference is left:
 
 ```sh
-cd ~/askonce-demo
-askonce uninstall claude-code --project
+askonce disable                        # undoes everything enable set up
 npm uninstall -g askonce               # or: rm ~/.local/bin/askonce if you used install.sh
 rm -rf ~/.config/askonce ~/.local/state/askonce   # optional: wipe config + grants
 ```
@@ -85,6 +90,7 @@ Restart Claude Code once more.
 
 ## Other agents
 
-Not using Claude Code? Run `askonce install shell-shim` and add the printed
-directory to PATH. That gates dangerous shell commands for any agent, though the
-"assess and list everything up front" prompt is Claude-Code-only for now.
+`askonce enable` already sets up every agent it detects plus the universal shim.
+For an agent with no native support, the shim gates dangerous shell commands for
+any tool that shells out, though the "assess and list everything up front" prompt
+is Claude-Code-only for now.
