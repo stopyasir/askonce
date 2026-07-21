@@ -24,12 +24,17 @@ re-prompted for approved operations this turn.
    NOT begin work and discover permissions as you go. Skip only genuinely
    read-only steps (Read, Grep, Glob, LS, search); those are auto-approved.
 
-2. **Count what needs approval, then choose:**
+2. **Decide by count AND timing** (the goal is: approve at the very start, then
+   walk away):
    - **Zero** (all read-only) → just proceed.
-   - **Exactly one** → do NOT use the picker. Batching one thing is pointless; just
-     run it and let Claude's normal single prompt handle it.
-   - **Two or more** → you MUST use the picker, up front, before starting any of
-     them. This is the case askonce exists for.
+   - **Exactly one, and it is your very first action** (nothing happens before it)
+     → skip the picker; Claude's normal prompt is already at the start, so a picker
+     adds nothing.
+   - **Otherwise** → you MUST present the up-front picker before doing any work.
+     This includes two-or-more approvals **and** the case of a *single* approval
+     that only comes up after earlier reading/exploring/steps, an approval that
+     surfaces partway through defeats the point even if it is the only one. This is
+     the case askonce exists for.
 
    **The picker (two or more), never plain text.** Use the `AskUserQuestion` tool so
    the user SELECTS an option (arrow keys / click), instead of typing a reply.
