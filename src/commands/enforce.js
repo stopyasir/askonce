@@ -1,12 +1,9 @@
 'use strict';
 /**
- * `askonce enforce on|off` - toggle the opt-in blocking gate.
- *
- * When ON, the PreToolUse hook DENIES any un-approved action until the user
- * approves a batch via `askonce confirm`. This makes "approve once" reliable
- * (it does not depend on the model volunteering the batch), at the cost of a
- * hard stop on the first action and approval via the native prompt rather than
- * the picker. When OFF (default), askonce only nudges.
+ * `askonce enforce on|off` - convenience shortcut for `askonce mode enforce`
+ * and `askonce mode default`. Enforce mode makes the batch approval a hard gate
+ * (the hook blocks any un-approved action until the user approves via
+ * `askonce confirm`), instead of a best-effort nudge.
  */
 const { load, save } = require('../core/config');
 const { color } = require('../wizard/tui');
@@ -16,21 +13,22 @@ function run(args) {
   const cfg = load();
 
   if (val !== 'on' && val !== 'off') {
-    process.stdout.write(`askonce enforce is currently ${cfg.settings.enforce ? color.bold('ON') : 'off'}.\n`);
+    const on = cfg.settings.mode === 'enforce';
+    process.stdout.write(`askonce enforce is currently ${on ? color.bold('ON') : 'off'} (mode=${cfg.settings.mode || 'default'}).\n`);
     process.stdout.write('Usage: askonce enforce on | off\n');
     return 0;
   }
 
-  cfg.settings.enforce = val === 'on';
+  cfg.settings.mode = val === 'on' ? 'enforce' : 'default';
   save(cfg);
 
-  if (cfg.settings.enforce) {
+  if (cfg.settings.mode === 'enforce') {
     process.stdout.write(color.green('askonce enforce mode is now ON.\n'));
     process.stdout.write(color.dim('Agents are blocked until you approve a batch. The agent will run\n'));
     process.stdout.write(color.dim('`askonce confirm` and you approve once via the native prompt.\n'));
     process.stdout.write(color.dim('Restart your agent for it to take effect. Turn off with: askonce enforce off\n'));
   } else {
-    process.stdout.write(color.yellow('askonce enforce mode is now OFF') + ' (back to best-effort nudge).\n');
+    process.stdout.write(color.yellow('askonce enforce mode is now OFF') + ' (mode=default, best-effort nudge).\n');
   }
   return 0;
 }

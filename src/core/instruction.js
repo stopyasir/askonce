@@ -4,15 +4,14 @@
  * turn-start hook. Each agent gets the directive matching ITS native way of
  * asking. These are strong nudges, not enforcement: the hooks guarantee gating
  * and auto-approval, but presenting the up-front approval depends on the model
- * following this text.
+ * following this text (except in enforce/danger-only modes, which the hook
+ * enforces directly).
  *
- * The overriding goal, stated first on purpose: front-load EVERY approval to the
- * start of the task so the user approves once and can walk away. Permissions
- * that surface one at a time as the task progresses (even just two, minutes
- * apart) defeat the entire point.
+ * The overriding goal: front-load EVERY approval to the start of the task so the
+ * user approves once and can walk away.
  */
 
-// Claude Code: use the native selectable picker (AskUserQuestion).
+// Claude Code (default mode): use the native selectable picker (AskUserQuestion).
 const CLAUDE_CODE = [
   'askonce is active. GOAL: the user approves ONCE, at the very START, then leaves',
   'their desk. Any approval that surfaces LATER (after some work) chains them to',
@@ -42,8 +41,8 @@ const CLAUDE_CODE = [
   'brief top-up AskUserQuestion. When unsure, front-load rather than trickle.',
 ].join('\n');
 
-// Pickerless agents (Codex, Gemini, ...): no selectable-question tool exists, so
-// route the single up-front approval through the agent's OWN native prompt.
+// Pickerless agents (Codex, Gemini, ...) AND enforce mode: route the single
+// up-front approval through the agent's OWN native prompt via `askonce confirm`.
 const CONFIRM = [
   'askonce is active. GOAL: the user approves ONCE, at the very START, then leaves',
   'their desk. Any approval that surfaces LATER (after some work) chains them to',
@@ -66,14 +65,26 @@ const CONFIRM = [
   'askonce confirm again. When unsure, front-load rather than trickle.',
 ].join('\n');
 
+// danger-only mode: nothing to do up front; the hook auto-approves safe ops and
+// prompts only for dangerous ones, so tell the model to just work.
+const DANGER_ONLY = [
+  'askonce is active in danger-only mode.',
+  'Do NOT ask for batch approval and do NOT use any picker. Just do the task.',
+  'Safe operations run automatically; the user is prompted ONLY when an operation',
+  'is destructive/irreversible, and they approve those directly. Proceed normally.',
+].join('\n');
+
 const BY_AGENT = { 'claude-code': CLAUDE_CODE, codex: CONFIRM, gemini: CONFIRM };
 
-// When enforce mode is on, EVERY agent uses the confirm gate (the native prompt),
-// because actions are blocked until an approval exists and the picker's grant
-// does not count. So hand the model the confirm directive regardless of agent.
-function getInstruction(agent, enforce) {
-  if (enforce) return CONFIRM;
+// mode overrides the per-agent directive:
+//   danger-only -> "just proceed"
+//   enforce     -> confirm gate (for every agent, since the picker's grant does
+//                  not count under enforce)
+//   default     -> per-agent directive
+function getInstruction(agent, mode) {
+  if (mode === 'danger-only') return DANGER_ONLY;
+  if (mode === 'enforce') return CONFIRM;
   return BY_AGENT[agent] || CLAUDE_CODE;
 }
 
-module.exports = { INSTRUCTION: CLAUDE_CODE, getInstruction };
+module.exports = { INSTRUCTION: CLAUDE_CODE, getInstruction, DANGER_ONLY };

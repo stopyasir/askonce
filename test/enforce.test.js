@@ -9,7 +9,7 @@ const { decide, isAskonceConfirmCommand } = require('../src/core/decide');
 const { classify } = require('../src/core/classify');
 const { defaults } = require('../src/core/config');
 
-function cfg(enforce) { const c = defaults(); c.settings.enforce = enforce; return c; }
+function cfg(enforce) { const c = defaults(); c.settings.mode = enforce ? 'enforce' : 'default'; return c; }
 const bash = (command, c) => classify('Bash', { command }, c);
 
 // ---- unit: decide() under enforce ----

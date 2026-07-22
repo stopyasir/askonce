@@ -60,10 +60,12 @@ function defaults() {
       autoApproveReadonly: true,
       // Treat writes to protectedPaths as dangerous (surfaced in the batch).
       protectSecrets: true,
-      // Enforce mode (opt-in): the PreToolUse hook BLOCKS any un-approved action
-      // until the user approves a batch via `askonce confirm`. Makes "ask once"
-      // deterministic instead of relying on the model to volunteer the batch.
-      enforce: false,
+      // Behavior mode (see src/core/decide.js):
+      //   'default'     - nudge the model to batch-approve up front (best-effort).
+      //   'enforce'     - BLOCK any action until the user approves a batch via
+      //                   `askonce confirm` (deterministic "ask once").
+      //   'danger-only' - auto-approve everything except dangerous ops, which prompt.
+      mode: 'default',
     },
     danger: {
       commandPatterns: DEFAULT_DANGER_COMMANDS.map((d) => ({ ...d })),
@@ -82,9 +84,15 @@ function load() {
   }
   // Shallow-merge so upgrades keep new default keys the user's file lacks.
   const base = defaults();
+  const settings = { ...base.settings, ...(cfg.settings || {}) };
+  // Back-compat: an older config with the boolean `enforce` flag maps to mode.
+  if (settings.enforce === true && (!cfg.settings || cfg.settings.mode === undefined)) {
+    settings.mode = 'enforce';
+  }
+  delete settings.enforce;
   return {
     version: cfg.version || base.version,
-    settings: { ...base.settings, ...(cfg.settings || {}) },
+    settings,
     danger: {
       commandPatterns: Array.isArray(cfg.danger && cfg.danger.commandPatterns)
         ? cfg.danger.commandPatterns

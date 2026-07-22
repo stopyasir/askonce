@@ -17,7 +17,8 @@ const COMMANDS = {
   setup: () => require('../src/commands/setup'),
   enable: () => require('../src/commands/enable'),
   disable: () => require('../src/commands/disable'),
-  enforce: () => require('../src/commands/enforce'),
+  mode: () => require('../src/commands/mode'),
+  enforce: () => require('../src/commands/enforce'), // alias: sets mode enforce/default
   install: () => require('../src/commands/enable'), // alias for enable
   uninstall: () => require('../src/commands/disable'), // alias for disable
   doctor: () => require('../src/commands/doctor'),
@@ -37,8 +38,11 @@ Commands:
   enable [agent]        Turn askonce ON, GLOBALLY by default (one-time setup).
                           No agent = auto-detect your agents and set up everything.
   disable [agent]       Turn askonce OFF (undo enable).
-  enforce on|off        Opt-in blocking gate: BLOCK actions until you approve a batch
-                          (reliable "ask once"; Claude Code). Default off (nudge only).
+  mode [name]           View/set behavior mode: default | enforce | danger-only
+                          default     = nudge the model to approve once up front
+                          enforce     = BLOCK actions until you approve a batch
+                          danger-only = auto-approve all; prompt ONLY on dangerous ops
+  enforce on|off        Shortcut for: mode enforce | mode default
   setup                 Interactive wizard: review/edit the danger list.
   doctor [agent]        Verify config + wiring.
   status                Show config + the current turn's grant.
@@ -47,11 +51,10 @@ Commands:
   (install/uninstall still work as aliases for enable/disable.)
 
 Engine commands (usually invoked by hooks/shims, not by hand):
-  check                 Decide allow/ask for a tool call (reads hook JSON on stdin)
+  check                 Decide allow/ask/deny for a tool call (reads hook JSON on stdin)
   grant                 Record an approval for the current turn
                           --approve-all | --bash "<cmd>" [--prefix] | --edit "<glob>" | --tool <name>
-  confirm               Approval gate for pickerless agents (Codex): records batch
-                          approval when the user approves it via the agent's own prompt
+  confirm               Approval gate (records batch approval when approved via native prompt)
   reset                 Clear the current turn's grant
 
 Options:
@@ -60,7 +63,7 @@ Options:
   -h, --help            Show this help
   -v, --version         Show version
 
-Docs & source: https://github.com/YOUR_USERNAME/askonce
+Docs & source: https://github.com/stopyasir/askonce
 `);
 }
 

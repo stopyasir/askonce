@@ -6,7 +6,7 @@ your desk clicking "yes" one command at a time.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Node](https://img.shields.io/badge/node-%3E%3D18-brightgreen)
-![Tests](https://img.shields.io/badge/tests-57%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-72%20passing-brightgreen)
 
 > **v1 is built and verified for [Claude Code](https://claude.com/claude-code).**
 > Adapters for Codex, Gemini CLI, and others exist but are **experimental** (see
@@ -27,6 +27,7 @@ your desk clicking "yes" one command at a time.
 - [How it works](#how-it-works)
 - [Reliability and limits](#reliability-and-limits)
 - [Enforce mode](#enforce-mode)
+- [Danger-only mode](#danger-only-mode)
 - [Uninstall](#uninstall)
 - [Contributing](#contributing)
 - [Forking](#forking)
@@ -290,6 +291,29 @@ Trade-offs:
 
 Enforce mode reads a config flag, so no re-wiring is needed. Just
 `askonce enforce on` and restart your agent.
+
+---
+
+## Danger-only mode
+
+If you would rather the agent just run freely and only stop you for something
+destructive, switch to danger-only mode:
+
+```sh
+askonce mode danger-only     # (askonce mode default to switch back)
+```
+
+In this mode askonce **auto-approves every operation except those on the
+[danger list](#the-danger-list)** (`rm -rf`, `git push --force`, writes to
+secret paths, and so on), which fall through to your agent's normal prompt. You
+walk away and are interrupted **only** when something dangerous is about to
+happen.
+
+Unlike the default nudge, this mode is **fully deterministic**: it is enforced
+entirely by the hook and needs no cooperation from the model, so it behaves the
+same on every agent. It reads a config flag, so no re-wiring is needed, just set
+it and restart your agent. The trade-off is that it is not "one approval up
+front"; instead it is "zero approvals unless it gets dangerous."
 
 ---
 
