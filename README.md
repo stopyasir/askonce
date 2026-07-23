@@ -305,15 +305,17 @@ askonce mode danger-only     # (askonce mode default to switch back)
 
 In this mode askonce **auto-approves every operation except those on the
 [danger list](#the-danger-list)** (`rm -rf`, `git push --force`, writes to
-secret paths, and so on), which fall through to your agent's normal prompt. You
-walk away and are interrupted **only** when something dangerous is about to
-happen.
+secret paths, and so on). For the dangerous ones you get the **same approval
+picker** you'd use normally (Approve all / Review one by one / Deny), just
+limited to the dangerous operations. You walk away and are asked **only** when
+something destructive is about to happen; everything safe just runs.
 
-Unlike the default nudge, this mode is **fully deterministic**: it is enforced
-entirely by the hook and needs no cooperation from the model, so it behaves the
-same on every agent. It reads a config flag, so no re-wiring is needed, just set
-it and restart your agent. The trade-off is that it is not "one approval up
-front"; instead it is "zero approvals unless it gets dangerous."
+The safe-vs-dangerous split is enforced by the hook (deterministic), so safe
+operations never prompt regardless of what the model does. Surfacing the picker
+for the dangerous ones is model-driven like the default mode; if the model
+skips it, the hook still falls back to your agent's native approve/deny prompt,
+so a dangerous operation is never run silently. It reads a config flag, so no
+re-wiring is needed, just set it and restart your agent.
 
 ---
 

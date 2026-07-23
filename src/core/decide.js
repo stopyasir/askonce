@@ -64,12 +64,18 @@ function decide(op, grant, config) {
     return { decision: 'allow', reason: 'read-only operation' };
   }
 
-  // danger-only: only dangerous operations prompt; everything else auto-runs.
+  // danger-only: safe operations auto-run; DANGEROUS ones need the user's OK.
+  // The model asks via the same AskUserQuestion picker as default mode (but only
+  // for dangerous ops), which records a grant -> we allow it. Without a grant we
+  // fall back to the agent's native prompt so a dangerous op is never silent.
   if (mode === 'danger-only') {
-    if (op.dangerous) {
-      return { decision: 'ask', reason: 'dangerous operation (danger-only mode)' };
+    if (!op.dangerous) {
+      return { decision: 'allow', reason: 'auto-approved (danger-only mode)' };
     }
-    return { decision: 'allow', reason: 'auto-approved (danger-only mode)' };
+    if (grant && (grant.approveAll || grantStore.matches(grant, op))) {
+      return { decision: 'allow', reason: 'dangerous op approved for this turn' };
+    }
+    return { decision: 'ask', reason: 'dangerous operation needs approval' };
   }
 
   // Grant coverage (used by 'default' and 'enforce'). In enforce mode the grant

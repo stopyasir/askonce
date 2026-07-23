@@ -69,9 +69,23 @@ const CONFIRM = [
 // prompts only for dangerous ones, so tell the model to just work.
 const DANGER_ONLY = [
   'askonce is active in danger-only mode.',
-  'Do NOT ask for batch approval and do NOT use any picker. Just do the task.',
-  'Safe operations run automatically; the user is prompted ONLY when an operation',
-  'is destructive/irreversible, and they approve those directly. Proceed normally.',
+  'Safe operations run automatically, NEVER ask about them. ONLY DANGEROUS',
+  '(destructive/irreversible) operations need approval, e.g. rm -rf, git push',
+  '--force, deleting files, overwriting or writing secret files, dropping data.',
+  '',
+  'Approve the dangerous ones with the SAME AskUserQuestion picker you normally',
+  'use, just limited to the dangerous operations:',
+  '1. Look ahead for the operations that are dangerous. If there are none, do the',
+  '   whole task with no prompts at all.',
+  '2. If there are any, present ONE AskUserQuestion (a SELECTABLE prompt, never',
+  '   plain text) listing the dangerous operations, options exactly "Approve all",',
+  '   "Review one by one", "Deny".',
+  '   - Approve all -> run: askonce grant --approve-all , then proceed.',
+  '   - Review one by one -> AskUserQuestion again, one question per dangerous op',
+  '     (Approve / Deny); for each Approved run askonce grant --bash "<cmd>" (or',
+  '     --edit "<glob>" / --tool <name>).',
+  '   - Deny -> skip those operations.',
+  'Do all the safe work without asking; only dangerous operations go through the picker.',
 ].join('\n');
 
 const BY_AGENT = { 'claude-code': CLAUDE_CODE, codex: CONFIRM, gemini: CONFIRM };

@@ -21,9 +21,17 @@ test('danger-only auto-approves safe commands (no grant, no model needed)', () =
   assert.equal(decide(bash('git status', cfg('danger-only')), null, cfg('danger-only')).decision, 'allow');
 });
 
-test('danger-only prompts (ask) for dangerous commands', () => {
+test('danger-only prompts (ask) for a dangerous command with NO approval yet', () => {
   assert.equal(decide(bash('rm -rf build', cfg('danger-only')), null, cfg('danger-only')).decision, 'ask');
   assert.equal(decide(bash('git push --force', cfg('danger-only')), null, cfg('danger-only')).decision, 'ask');
+});
+
+test('danger-only allows a dangerous command once approved (via picker -> grant)', () => {
+  const c = cfg('danger-only');
+  assert.equal(decide(bash('rm -rf build', c), { approveAll: true }, c).decision, 'allow');
+  const perOp = { entries: [{ kind: 'bash', value: 'rm -rf build', mode: 'exact' }] };
+  assert.equal(decide(bash('rm -rf build', c), perOp, c).decision, 'allow');
+  assert.equal(decide(bash('rm -rf other', c), perOp, c).decision, 'ask', 'a different dangerous op is still gated');
 });
 
 test('danger-only auto-approves normal edits, prompts on secret paths', () => {
@@ -40,10 +48,11 @@ test('default mode is unchanged (no grant -> ask)', () => {
   assert.equal(decide(bash('npm test', cfg('default')), null, cfg('default')).decision, 'ask');
 });
 
-test('danger-only directive tells the model to just proceed (no picker)', () => {
+test('danger-only directive uses the SAME picker, scoped to dangerous ops', () => {
   const d = getInstruction('claude-code', 'danger-only');
   assert.match(d, /danger-only mode/);
-  assert.ok(!/AskUserQuestion/.test(d), 'must not tell the model to batch/pick');
+  assert.match(d, /AskUserQuestion/, 'dangerous ops go through the picker');
+  assert.match(d, /dangerous/i);
 });
 
 // ---- CLI end-to-end ----
