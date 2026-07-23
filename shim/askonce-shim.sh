@@ -4,7 +4,7 @@
 # Installed as a symlink named after a guarded command (rm, git, curl, ...).
 # When the AI agent shells out to that command, this runs first: it asks askonce
 # whether the command is dangerous, lets safe ones through untouched, and gates
-# dangerous ones (with a one-key "approve all for this shell" option).
+# dangerous ones (with a one-key "approve all here" option).
 #
 # Placeholders @@NODE@@ / @@BIN@@ / @@SHIM_DIR@@ are filled in at install time.
 NODE="@@NODE@@"
@@ -32,10 +32,11 @@ if [ -z "$real" ]; then
 fi
 
 cmd="$name $*"
-# One grant per shell: keyed by the controlling TTY (override with ASKONCE_SHELL_KEY).
-key="shell:${ASKONCE_SHELL_KEY:-$(tty 2>/dev/null | tr '/' '_')}"
 
-decision=$("$NODE" "$BIN" check --shim --kind bash --command "$cmd" --key "$key" --format plain 2>/dev/null)
+# No --key: check (and grant, below) default to the current directory, the SAME
+# key `askonce grant --approve-all` uses. So a single "Approve all" covers this
+# shell too, and there is no separate TTY-based key to get out of sync.
+decision=$("$NODE" "$BIN" check --shim --kind bash --command "$cmd" --format plain 2>/dev/null)
 
 if [ "$decision" = "allow" ]; then
   exec "$real" "$@"
@@ -44,18 +45,18 @@ fi
 # decision == ask: a dangerous command not yet approved for this shell.
 # Probe whether /dev/tty is actually usable (not just present) before prompting.
 if { printf '' >/dev/tty; } 2>/dev/null; then
-  printf 'askonce: run dangerous command "%s"? [y]es once / [a]ll this shell / [N]o: ' "$cmd" > /dev/tty
+  printf 'askonce: run dangerous command "%s"? [y]es once / [a]ll here / [N]o: ' "$cmd" > /dev/tty
   ans=""
   read ans < /dev/tty 2>/dev/null || ans=""
   case "$ans" in
     y|Y|yes|YES) exec "$real" "$@" ;;
     a|A|all|ALL)
-      "$NODE" "$BIN" grant --approve-all --key "$key" >/dev/null 2>&1
+      "$NODE" "$BIN" grant --approve-all >/dev/null 2>&1
       exec "$real" "$@" ;;
     *) echo "askonce: blocked '$name'." >&2; exit 1 ;;
   esac
 else
   echo "askonce: blocked dangerous '$name' (no TTY to confirm)." >&2
-  echo "         pre-approve with: askonce grant --approve-all --key \"$key\"" >&2
+  echo "         pre-approve with: askonce grant --approve-all" >&2
   exit 1
 fi
