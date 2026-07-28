@@ -60,7 +60,8 @@ case "${1:-}" in
     echo "Installed the CLI only. Enable it with:  askonce enable claude-code"
     ;;
   --all)
-    node "$BIN_SRC" enable                 # every detected agent + universal shim (edits shell rc)
+    node "$BIN_SRC" enable                  # every detected native agent (claude/codex/gemini/opencode)
+    node "$BIN_SRC" enable shell-shim        # opt-in universal shim (this one edits your shell PATH)
     ;;
   "")
     node "$BIN_SRC" enable claude-code      # default: wire Claude Code globally, nothing else
