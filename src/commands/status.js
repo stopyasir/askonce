@@ -5,6 +5,9 @@ const { configFile } = require('../core/paths');
 const grantStore = require('../core/grant');
 
 function run(args) {
+  if (require('../core/killswitch').isDisabled()) {
+    process.stdout.write('askonce is DISABLED globally (run: askonce --enable to turn it back on).\n\n');
+  }
   const config = load();
   const key = args.key || process.cwd();
   const grant = grantStore.read(key);

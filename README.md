@@ -319,6 +319,27 @@ re-wiring is needed, just set it and restart your agent.
 
 ---
 
+## Turn it off instantly (kill switch)
+
+If askonce ever gets in your way, one command makes it completely inert
+everywhere, no restart, no uninstall:
+
+```sh
+askonce --disable      # hooks go inert (your agent behaves normally); shim passes through
+askonce --enable       # turn it back on
+```
+
+`--disable` is read live by the hooks and checked by the shim before it does
+anything, so it takes effect on the very next command.
+
+> The universal shell shim is **opt-in** (`askonce enable shell-shim`) and is
+> **not** installed by the normal `askonce enable`. It sits on your PATH and
+> intercepts commands in every shell, so it can interfere with installers, your
+> shell prompt, and even launching your agent. It now guards only a small set of
+> destructive commands (`rm`, `dd`, `mkfs`, power-off, ...), not everyday tools
+> like `git`/`npm`/`sudo`. If it causes trouble, `askonce --disable` or
+> `askonce disable shell-shim`.
+
 ## Uninstall
 
 ```sh

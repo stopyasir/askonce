@@ -15,12 +15,15 @@ const { stateDir } = require('../core/paths');
 const NODE = process.execPath;
 const BIN = path.resolve(__dirname, '..', '..', 'bin', 'askonce.js');
 const TEMPLATE = path.resolve(__dirname, '..', '..', 'shim', 'askonce-shim.sh');
+const { flagPath } = require('../core/killswitch');
 
-// Commands that can be destructive. Trim or extend to taste (documented).
+// Commands the shim guards. Kept deliberately SMALL: only destructive commands
+// that are rare in normal use. It intentionally does NOT include git, npm, curl,
+// sudo, docker, etc., because your shell prompt, dependency installers, and your
+// agent run those constantly, and intercepting them makes the terminal unusable.
+// Extend for a specific need with: askonce enable shell-shim --commands rm,git,...
 const GUARDED = [
-  'rm', 'rmdir', 'dd', 'mkfs', 'chmod', 'chown', 'kill', 'killall',
-  'sudo', 'shutdown', 'reboot', 'halt', 'poweroff',
-  'git', 'curl', 'wget', 'docker', 'npm', 'yarn', 'pnpm', 'kubectl', 'terraform',
+  'rm', 'rmdir', 'dd', 'mkfs', 'shutdown', 'reboot', 'halt', 'poweroff',
 ];
 
 function shimDir() {
@@ -35,7 +38,8 @@ function install(opts) {
   const tmpl = fs.readFileSync(TEMPLATE, 'utf8')
     .replace(/@@NODE@@/g, NODE)
     .replace(/@@BIN@@/g, BIN)
-    .replace(/@@SHIM_DIR@@/g, dir);
+    .replace(/@@SHIM_DIR@@/g, dir)
+    .replace(/@@DISABLED_FLAG@@/g, flagPath());
   const dispatch = path.join(dir, '.askonce-dispatch');
   fs.writeFileSync(dispatch, tmpl, { mode: 0o755 });
   fs.chmodSync(dispatch, 0o755);

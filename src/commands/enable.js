@@ -77,12 +77,13 @@ function run(args) {
     }
   }
 
-  // Always set up the universal shim: it covers any agent that shells out,
-  // including ones askonce has no native adapter for.
-  if (enableShim(out, noRc)) touched.push('shell-shim');
-
+  // NOTE: the universal shell shim is deliberately NOT installed here. It sits on
+  // your PATH and intercepts commands in every shell (installers, your prompt,
+  // even launching your agent), which is invasive and can jam a terminal. It is
+  // opt-in only: run `askonce enable shell-shim` if you specifically want it.
   if (!present.length) {
-    out.push(color.dim('  ..   no known agent binary found on PATH; installed the universal shim only.'));
+    out.push(color.dim('  ..   no known agent (claude/codex/gemini/opencode) found on PATH.'));
+    out.push(color.dim('       Install one, or wire an agent explicitly: askonce enable <agent>.'));
   }
 
   process.stdout.write(out.join('\n') + '\n\n' + nextSteps(touched) + '\n');

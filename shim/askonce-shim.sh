@@ -10,6 +10,7 @@
 NODE="@@NODE@@"
 BIN="@@BIN@@"
 SHIM_DIR="@@SHIM_DIR@@"
+DISABLED_FLAG="@@DISABLED_FLAG@@"
 
 name=$(basename "$0")
 
@@ -29,6 +30,12 @@ IFS=$OLDIFS
 if [ -z "$real" ]; then
   echo "askonce-shim: could not find the real '$name' on PATH" >&2
   exit 127
+fi
+
+# Global kill switch: if askonce is disabled, pass straight through (no Node,
+# no gating). This is the instant escape hatch set by `askonce --disable`.
+if [ -f "$DISABLED_FLAG" ]; then
+  exec "$real" "$@"
 fi
 
 cmd="$name $*"

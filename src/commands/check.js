@@ -23,8 +23,17 @@ function keyFor(explicit, hookCwd) {
 
 function run(args) {
   if (args.log) process.env.ASKONCE_LOG = args.log; // bake-in debug target
-  const config = load();
   const format = args.format || 'plain';
+
+  // Global kill switch: when disabled, behave as if askonce is not installed.
+  // Hook formats emit nothing (the agent uses its own normal permission flow);
+  // the shim's 'plain' format gets 'allow' so the command just runs.
+  if (require('../core/killswitch').isDisabled()) {
+    if (format === 'plain') process.stdout.write('allow\n');
+    return 0;
+  }
+
+  const config = load();
 
   let toolName, toolInput, hookCwd, permissionMode;
 

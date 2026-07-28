@@ -43,6 +43,9 @@ Commands:
                           enforce     = BLOCK actions until you approve a batch
                           danger-only = auto-approve all; prompt ONLY on dangerous ops
   enforce on|off        Shortcut for: mode enforce | mode default
+  --disable / --enable  GLOBAL KILL SWITCH: turn askonce completely off / on
+                          everywhere, instantly (no restart). Use if it ever
+                          gets in your way.
   setup                 Interactive wizard: review/edit the danger list.
   doctor [agent]        Verify config + wiring.
   status                Show config + the current turn's grant.
@@ -78,6 +81,22 @@ function main() {
 
   if (!cmd || cmd === '-h' || cmd === '--help' || cmd === 'help') { help(); return 0; }
   if (cmd === '-v' || cmd === '--version' || cmd === 'version') { process.stdout.write(version() + '\n'); return 0; }
+
+  // Global kill switch. Instant, no restart: the hooks read this every call and
+  // the shim checks the flag file before doing anything.
+  if (cmd === '--disable' || cmd === 'off') {
+    const p = require('../src/core/killswitch').disable();
+    process.stdout.write('askonce is now DISABLED everywhere.\n');
+    process.stdout.write('The hooks go inert (your agent behaves as if askonce is not installed) and the\n');
+    process.stdout.write('shell shim passes every command straight through. No restart needed.\n');
+    process.stdout.write('Re-enable any time with: askonce --enable   (flag: ' + p + ')\n');
+    return 0;
+  }
+  if (cmd === '--enable' || cmd === 'on') {
+    require('../src/core/killswitch').enable();
+    process.stdout.write('askonce re-enabled.\n');
+    return 0;
+  }
 
   const loader = COMMANDS[cmd];
   if (!loader) {

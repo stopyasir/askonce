@@ -10,6 +10,7 @@ const grantStore = require('../core/grant');
 const { readStdin } = require('../core/io');
 const { getInstruction } = require('../core/instruction');
 const { load } = require('../core/config');
+const { isDisabled } = require('../core/killswitch');
 
 // The turn-start event differs per agent: Claude Code / Codex fire
 // UserPromptSubmit; Gemini fires BeforeAgent. additionalContext is the same.
@@ -35,8 +36,9 @@ function run(args) {
 
   if (fromHook) {
     // Turn-start hook: reset the grant AND inject the directive for THIS agent
-    // and the active mode, so the behavior applies every turn.
-    if (!args['no-context']) {
+    // and the active mode, so the behavior applies every turn. When disabled,
+    // inject nothing (askonce is inert).
+    if (!args['no-context'] && !isDisabled()) {
       let mode = 'default';
       try { mode = load().settings.mode || 'default'; } catch (e) {}
       process.stdout.write(JSON.stringify({
